@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0B2D5C">
+    <title>Koneksi Terputus | VokaLearn</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: #F3F6FB;
+            color: #0B2D5C;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        .card {
+            max-width: 420px;
+            width: 100%;
+            background: #FFFFFF;
+            border: 1px solid rgba(11, 45, 92, 0.16);
+            border-radius: 16px;
+            padding: 1.75rem;
+            box-shadow: 0 8px 24px rgba(11, 45, 92, 0.08);
+        }
+        .mark {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #0B2D5C;
+            color: #FBBF24;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 16px;
+            margin-bottom: 1rem;
+        }
+        h1 {
+            margin: 0 0 0.5rem;
+            font-size: 1.25rem;
+            line-height: 1.3;
+        }
+        p {
+            margin: 0 0 1.25rem;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #475569;
+        }
+        button {
+            min-height: 44px;
+            width: 100%;
+            border: 0;
+            border-radius: 12px;
+            background: #0B2D5C;
+            color: #FBBF24;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div class="mark" aria-hidden="true">VL</div>
+        <h1>Koneksi internet terputus</h1>
+        <p>VokaLearn memerlukan sambungan internet untuk sinkronisasi presensi, materi, dan ujian CBT. Periksa jaringan Anda lalu muat ulang halaman.</p>
+        <button type="button" onclick="window.location.reload()">Coba muat ulang</button>
+    </main>
+</body>
+</html>

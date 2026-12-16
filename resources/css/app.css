@@ -1,0 +1,325 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-space: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+
+    --color-brand: #0B2D5C;
+    --color-brand-dark: #071E3D;
+    --color-brand-surface: #123E7A;
+    --color-brand-steel: #7CA5D6;
+    --color-accent-gold: #FBBF24;
+    --color-accent-gold-hover: #F59E0B;
+    --color-canvas: #F3F6FB;
+
+    --color-forest: #0B2D5C;
+    --color-forest-dark: #071E3D;
+    --color-forest-surface: #123E7A;
+    --color-forest-sage: #7CA5D6;
+    --color-lime-accent: #FBBF24;
+    --color-lime-hover: #F59E0B;
+    --color-cream-bg: #F3F6FB;
+
+    --color-vl-surface: #F3F6FB;
+    --color-vl-card: #FFFFFF;
+    --color-vl-ink: #0B2D5C;
+    --color-vl-muted: #475569;
+    --color-vl-border: #647894;
+    --color-vl-danger: #E11D48;
+
+    --color-status-hadir: #10b981;
+    --color-status-terlambat: #f59e0b;
+    --color-status-izin: #3b82f6;
+    --color-status-sakit: #8b5cf6;
+    --color-status-alfa: #ef4444;
+    --color-status-pkl: #06b6d4;
+}
+
+.font-space {
+    font-family: var(--font-space);
+}
+
+[x-cloak],
+[hidden] {
+    display: none !important;
+}
+
+@layer base {
+    body {
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+    }
+
+    a[href],
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    label[for],
+    label:has(> input[type="checkbox"]:not(:disabled), > input[type="radio"]:not(:disabled)),
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="option"],
+    [role="switch"],
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled),
+    input[type="file"]:not(:disabled),
+    input[type="submit"]:not(:disabled),
+    input[type="button"]:not(:disabled),
+    input[type="reset"]:not(:disabled) {
+        cursor: pointer;
+    }
+
+    :disabled,
+    [aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+}
+
+.custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+.custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+.hover-lift {
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.08), 0 4px 8px -2px rgba(15, 23, 42, 0.04);
+}
+
+.hdr-rings {
+    opacity: .68;
+}
+.hdr-ring-group {
+    transform-box: view-box;
+}
+
+/* Login & Student Portal purposeful 2D animations (MOTION 2, finite, GPU-composited) */
+@keyframes vl-enter {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes vl-panel-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes vl-bar-grow {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+@keyframes vl-svg-stroke-draw {
+    from {
+        stroke-dashoffset: 100;
+        opacity: 0.15;
+    }
+    to {
+        stroke-dashoffset: 0;
+        opacity: 1;
+    }
+}
+
+@keyframes vl-cta-sheen-pass {
+    0% {
+        transform: translateX(-130%) skewX(-18deg);
+    }
+    100% {
+        transform: translateX(260%) skewX(-18deg);
+    }
+}
+
+@keyframes vl-alert-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    45% { transform: translateX(4px); }
+    70% { transform: translateX(-3px); }
+    88% { transform: translateX(2px); }
+}
+
+@keyframes vl-field-sweep {
+    0% {
+        box-shadow: 0 0 0 0 rgba(251, 191, 36, 0);
+        background-color: #ffffff;
+    }
+    35% {
+        box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.45);
+        background-color: #fef9e7;
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(251, 191, 36, 0);
+        background-color: #ffffff;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .vl-animate-enter,
+    .vl-stu-enter {
+        opacity: 0;
+        animation: vl-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .vl-panel-enter {
+        animation: vl-panel-reveal 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .vl-module-chevron {
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms ease;
+    }
+
+    .vl-delay-1, .vl-stu-d1 { animation-delay: 40ms; }
+    .vl-delay-2, .vl-stu-d2 { animation-delay: 80ms; }
+    .vl-delay-3, .vl-stu-d3 { animation-delay: 120ms; }
+    .vl-delay-4, .vl-stu-d4 { animation-delay: 160ms; }
+    .vl-delay-5, .vl-stu-d5 { animation-delay: 200ms; }
+    .vl-stu-d6 { animation-delay: 240ms; }
+
+    .vl-bar-segment,
+    .vl-progress-fill {
+        transform-origin: left center;
+        transform: scaleX(0);
+        animation: vl-bar-grow 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .vl-bar-segment--theory { animation-delay: 120ms; }
+    .vl-bar-segment--practice { animation-delay: 240ms; }
+    .vl-progress-fill { animation-delay: 140ms; }
+
+    .vl-alert-shake {
+        animation: vl-alert-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    .vl-field-filled {
+        animation: vl-field-sweep 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .vl-module-row,
+    .vl-row-interactive {
+        transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .vl-module-row:hover,
+    .vl-row-interactive:hover {
+        transform: translateX(3px);
+    }
+
+    .vl-tile {
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, background-color 160ms ease, box-shadow 200ms ease;
+    }
+
+    .vl-tile:hover {
+        transform: translateY(-2px);
+    }
+
+    .vl-tile:active {
+        transform: translateY(0) scale(0.985);
+    }
+
+    .vl-tile-icon {
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, color 160ms ease;
+    }
+
+    .vl-tile:hover .vl-tile-icon {
+        transform: scale(1.06);
+    }
+
+    .vl-demo-btn {
+        transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .vl-demo-btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .vl-demo-btn:active {
+        transform: translateY(0);
+    }
+
+    .vl-sidebar-shell {
+        transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .vl-svg-draw {
+        animation: vl-svg-stroke-draw 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .vl-svg-draw--d1 {
+        animation-delay: 140ms;
+    }
+
+    .vl-svg-draw--d2 {
+        animation-delay: 260ms;
+    }
+
+    .vl-hero-layer-outer {
+        transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+        transform: translate3d(calc(var(--hero-px, 0) * -10px), calc(var(--hero-py, 0) * -8px), 0);
+    }
+
+    .vl-hero-layer-inner {
+        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+        transform: translate3d(calc(var(--hero-px, 0) * 7px), calc(var(--hero-py, 0) * 6px), 0);
+    }
+
+    .vl-cta-sheen {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .vl-cta-sheen::after {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 42%;
+        pointer-events: none;
+        background: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0.38) 50%,
+            rgba(255, 255, 255, 0) 100%
+        );
+        transform: translateX(-130%) skewX(-18deg);
+        animation: vl-cta-sheen-pass 850ms cubic-bezier(0.22, 1, 0.36, 1) 360ms 1;
+    }
+
+    .vl-cta-sheen:hover::after {
+        animation: none;
+        transform: translateX(260%) skewX(-18deg);
+        transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .vl-ring-progress {
+        transition: stroke-dashoffset 760ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}

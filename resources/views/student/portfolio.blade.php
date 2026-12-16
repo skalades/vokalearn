@@ -1,0 +1,355 @@
+@php
+    $publicPortfolioUrl = route('public.portfolio', $student->nisn);
+    $gradesCount = ($courses ?? collect())->count();
+    $portfolioTabs = [
+        ['id' => 'dokumen', 'label' => 'Rapor', 'count' => $reportCards->count() + $certificates->count()],
+        ['id' => 'nilai', 'label' => 'Nilai', 'count' => $gradesCount],
+        ['id' => 'karya', 'label' => 'Karya & PKL', 'count' => $portfolios->count()],
+        ['id' => 'riwayat', 'label' => 'Riwayat', 'count' => ($enrollments ?? collect())->count()],
+    ];
+
+    $requestedTab = request('tab');
+    $initialTab = in_array($requestedTab, ['dokumen', 'nilai', 'karya', 'riwayat'], true) ? $requestedTab : 'dokumen';
+@endphp
+
+<x-student-mobile-layout title="Rapor, Nilai & Portofolio | VokaLearn">
+    <div
+        x-data="{
+            activeTab: @js($initialTab),
+            copied: false,
+            copyError: false,
+            async copyLink() {
+                this.copyError = false;
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(@js($publicPortfolioUrl));
+                    } else {
+                        const tmp = document.createElement('textarea');
+                        tmp.value = @js($publicPortfolioUrl);
+                        tmp.setAttribute('readonly', '');
+                        tmp.style.position = 'fixed';
+                        tmp.style.opacity = '0';
+                        document.body.appendChild(tmp);
+                        tmp.select();
+                        const ok = document.execCommand('copy');
+                        document.body.removeChild(tmp);
+                        if (!ok) throw new Error('copy-failed');
+                    }
+                    this.copied = true;
+                    setTimeout(() => this.copied = false, 2000);
+                } catch {
+                    this.copyError = true;
+                    setTimeout(() => this.copyError = false, 3500);
+                }
+            }
+        }"
+    >
+        <x-student.page-hero
+            :backHref="route('student.home')"
+            backLabel="Kembali"
+            title="Rapor & Portofolio"
+            :subtitle="($student->user->name ?? auth()->user()->name) . ' • ' . ($student->currentClass?->name ?? 'Alumni') . ' • ' . ($student->major->name ?? '')"
+        >
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ $publicPortfolioUrl }}" target="_blank" rel="noopener"
+                   class="flex-1 sm:flex-initial min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] active:scale-[0.98] text-[#0B2D5C] text-xs font-extrabold transition-all shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBBF24]">
+                    Buka Portofolio Publik
+                </a>
+                <button type="button"
+                        @click="copyLink()"
+                        class="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/20 text-white text-xs font-bold transition-all shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBBF24]">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                    <span x-text="copied ? 'Tautan Tersalin' : 'Salin Tautan'"></span>
+                </button>
+            </div>
+        </x-student.page-hero>
+
+        <div class="px-4 py-5 sm:px-0 space-y-5">
+            <!-- Summary Strip -->
+            <div class="vl-stu-enter vl-stu-d1 grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <x-stat-card title="Rapor Dirilis" :value="$reportCards->count()" color="forest" iconName="shield" :compactMobile="true" :interactive="true" @click="activeTab = 'dokumen'" />
+                <x-stat-card title="E-Sertifikat" :value="$certificates->count()" color="lime" iconName="award" :compactMobile="true" :interactive="true" @click="activeTab = 'dokumen'" />
+                <x-stat-card title="Nilai Mapel" :value="$gradesCount" color="blue" iconName="chart" :compactMobile="true" :interactive="true" @click="activeTab = 'nilai'" />
+                <x-stat-card title="Karya Portofolio" :value="$portfolios->count()" color="emerald" iconName="layers" :compactMobile="true" :interactive="true" @click="activeTab = 'karya'" />
+            </div>
+
+            <!-- Tab Bar -->
+            <x-student.tab-bar :tabs="$portfolioTabs" :mobileOnly="false" :sticky="true" label="Menu Rapor dan Nilai" class="vl-stu-enter vl-stu-d2" />
+
+            <!-- Tab 1: Rapor & Sertifikat (Hairline-divided, zero nested boxes) -->
+            <div x-show="activeTab === 'dokumen'"
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 translate-y-1.5"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-6">
+                    <div class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs space-y-3 h-full">
+                        <div>
+                            <h2 class="text-base font-extrabold font-space text-[#0B2D5C]">Rapor semester</h2>
+                            <p class="text-xs text-slate-600 mt-0.5">Dokumen resmi Kurikulum Merdeka bertanda tangan QR</p>
+                        </div>
+
+                        @if($reportCards->isNotEmpty())
+                            <div class="divide-y divide-slate-200/80 border-t border-slate-200/80 text-xs">
+                                @foreach($reportCards as $rc)
+                                    <div class="py-3.5 flex items-center justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <p class="font-extrabold text-[#0B2D5C] text-sm truncate">{{ $rc->academicYear->label }}</p>
+                                            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                                <x-badge variant="forest" size="xs" :dot="false">Fase {{ $rc->phase }}</x-badge>
+                                                @if($rc->promotion_decision)
+                                                    <x-badge :variant="$rc->promotion_decision" size="xs" :dot="false">{{ ucwords(str_replace('_', ' ', $rc->promotion_decision)) }}</x-badge>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        <a href="{{ route('student.rapor.pdf', $rc) }}"
+                                           class="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#0B2D5C] hover:bg-[#15488A] text-[#FBBF24] font-extrabold shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]">
+                                            Unduh PDF
+                                        </a>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <x-empty-state title="Rapor semester belum dirilis" description="Rapor akan muncul otomatis setelah dipublikasikan oleh Wali Kelas." />
+                        @endif
+                    </div>
+                </div>
+
+                <div class="lg:col-span-6">
+                    <div class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs space-y-3 h-full">
+                        <div>
+                            <h2 class="text-base font-extrabold font-space text-[#0B2D5C]">E-Sertifikat kompetensi</h2>
+                            <p class="text-xs text-slate-600 mt-0.5">Diverifikasi Kepala Jurusan &amp; QR publik</p>
+                        </div>
+
+                        @if($certificates->isNotEmpty())
+                            <div class="divide-y divide-slate-200/80 border-t border-slate-200/80 text-xs">
+                                @foreach($certificates as $cert)
+                                    <div class="py-3.5 flex items-center justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <p class="font-extrabold text-[#0B2D5C] text-sm truncate">{{ $cert->title }}</p>
+                                            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                                <x-badge variant="lime" size="xs" :dot="false">{{ $cert->predicate }}</x-badge>
+                                                <span class="text-xs font-mono text-slate-600">{{ $cert->verification_token }}</span>
+                                            </div>
+                                        </div>
+                                        <a href="{{ route('student.certificates.pdf', $cert) }}"
+                                           class="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#0B2D5C] hover:bg-[#15488A] text-[#FBBF24] font-extrabold shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]">
+                                            Unduh PDF
+                                        </a>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <x-empty-state title="Belum ada E-Sertifikat terbit" description="E-Sertifikat kompetensi kejuruan akan tampil setelah diterbitkan Kajur." />
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Nilai Semua Mapel -->
+            <div x-show="activeTab === 'nilai'"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 translate-y-1.5"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 class="space-y-3">
+                <div class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-extrabold font-space text-[#0B2D5C]">Rekap nilai semua mapel</h2>
+                            <p class="text-xs text-slate-600 mt-0.5">{{ $activeYear?->label ?? 'Semester Aktif' }}</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-[#F3F6FB] text-[#0B2D5C] text-xs font-extrabold tabular-nums">
+                            {{ $gradesCount }} mapel
+                        </span>
+                    </div>
+
+                    @if(($courses ?? collect())->isNotEmpty())
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
+                            @foreach($courses as $cc)
+                                @php
+                                    $grade = ($finalGradesMap ?? collect())->get($cc->id);
+                                    $kktp = (float) ($cc->subject->kktp ?? 75);
+                                    $numeric = $grade?->numeric_score;
+                                    $isBelowKktp = $numeric !== null && $numeric < $kktp;
+                                @endphp
+                                <a href="{{ route('student.courses.show', $cc) }}"
+                                   class="vl-tile p-4 rounded-2xl bg-[#F8FAF6] hover:bg-[#EBF2FA]/70 border border-slate-300/80 hover:border-[#0B2D5C]/45 space-y-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <p class="font-extrabold text-sm text-[#0B2D5C] truncate">{{ $cc->subject->name }}</p>
+                                            <p class="text-xs text-slate-600 truncate mt-0.5">
+                                                {{ $cc->teacher->user->name ?? '-' }} &bull; KKTP {{ $kktp }}
+                                            </p>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <span class="text-xl font-black font-space tabular-nums {{ $isBelowKktp ? 'text-rose-700' : 'text-[#0B2D5C]' }}">
+                                                {{ $numeric !== null ? number_format($numeric, 1) : '-' }}
+                                            </span>
+                                            <span class="block text-xs font-bold {{ $numeric === null ? 'text-slate-600' : ($isBelowKktp ? 'text-rose-700' : 'text-emerald-800') }}">
+                                                {{ $numeric === null ? 'Belum final' : ($isBelowKktp ? 'Perlu remedial' : 'Tuntas') }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    @if($grade)
+                                        <div class="grid grid-cols-4 gap-2 pt-2.5 border-t border-slate-200 text-center text-xs">
+                                            <div>
+                                                <span class="text-slate-600 block">Formatif</span>
+                                                <strong class="text-[#0B2D5C] font-mono tabular-nums">{{ $grade->formative_score !== null ? number_format($grade->formative_score, 0) : '-' }}</strong>
+                                            </div>
+                                            <div>
+                                                <span class="text-slate-600 block">Sumatif</span>
+                                                <strong class="text-[#0B2D5C] font-mono tabular-nums">{{ $grade->summative_score !== null ? number_format($grade->summative_score, 0) : '-' }}</strong>
+                                            </div>
+                                            <div>
+                                                <span class="text-slate-600 block">PTS</span>
+                                                <strong class="text-[#0B2D5C] font-mono tabular-nums">{{ $grade->pts_score !== null ? number_format($grade->pts_score, 0) : '-' }}</strong>
+                                            </div>
+                                            <div>
+                                                <span class="text-slate-600 block">PAS</span>
+                                                <strong class="text-[#0B2D5C] font-mono tabular-nums">{{ $grade->pas_score !== null ? number_format($grade->pas_score, 0) : '-' }}</strong>
+                                            </div>
+                                        </div>
+                                    @endif
+                                </a>
+                            @endforeach
+                        </div>
+                    @else
+                        <x-empty-state title="Belum ada mata pelajaran aktif" description="Nilai per mata pelajaran akan tampil saat semester berjalan." />
+                    @endif
+                </div>
+            </div>
+
+            <!-- Tab 3: Karya & PKL -->
+            <div x-show="activeTab === 'karya'"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 translate-y-1.5"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 class="space-y-4">
+                @if(($pklReport && $pklReport->pkl_summary) || $student->pkl_result_summary || $student->pkl_company_name)
+                    @php $pkl = $pklReport?->pkl_summary ?? $student->pkl_result_summary ?? []; @endphp
+                    <div class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs space-y-3">
+                        <h2 class="text-base font-extrabold font-space text-[#0B2D5C]">Rekam jejak &amp; sertifikat PKL</h2>
+                        <div class="p-4 rounded-xl bg-teal-50 border border-teal-700/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                            <div class="space-y-1">
+                                <span class="inline-block px-2.5 py-0.5 rounded-lg bg-teal-800 text-white text-xs font-bold">Terintegrasi VokaTrack</span>
+                                <p class="text-base font-extrabold font-space text-teal-950">{{ $pkl['company'] ?? $student->pkl_company_name }}</p>
+                                <p class="text-teal-900">
+                                    Lokasi: <strong>{{ $pkl['location'] ?? '-' }}</strong> &bull; Nilai Akhir: <strong>{{ $pkl['score'] ?? '-' }}</strong> ({{ $pkl['predicate'] ?? 'Terintegrasi' }})
+                                </p>
+                            </div>
+                            @if(!empty($pkl['certificate_url']))
+                                <a href="{{ $pkl['certificate_url'] }}" target="_blank" rel="noopener"
+                                   class="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#0B2D5C] hover:bg-[#15488A] text-[#FBBF24] font-extrabold shrink-0 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]">
+                                    Lihat E-Sertifikat PKL
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
+                @if(($p5Assessments ?? collect())->isNotEmpty())
+                    <div class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-extrabold font-space text-[#0B2D5C]">Rapor Projek P5</h2>
+                            <p class="text-xs text-slate-600 mt-0.5">{{ $p5Assessments->count() }} penilaian Projek Penguatan Profil Pelajar Pancasila tersedia.</p>
+                        </div>
+                        <a href="{{ route('student.p5.pdf') }}"
+                           class="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#0B2D5C] hover:bg-[#15488A] text-[#FBBF24] text-xs font-extrabold shrink-0 transition-colors">
+                            Unduh Rapor P5 PDF
+                        </a>
+                    </div>
+                @endif
+
+                <div class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs space-y-4">
+                    <div>
+                        <h2 class="text-base font-extrabold font-space text-[#0B2D5C]">Portofolio karya praktik</h2>
+                        <p class="text-xs text-slate-600 mt-0.5">Karya praktik terbaik yang tampil di profil publik (dapat ditandai oleh guru maupun siswa)</p>
+                    </div>
+
+                    @if($portfolios->isNotEmpty())
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
+                            @foreach($portfolios as $p)
+                                <div class="vl-tile p-4 rounded-2xl bg-[#F8FAF6] border border-slate-300/80 flex flex-col justify-between gap-3">
+                                    <div>
+                                        <span class="text-xs font-bold text-[#0B2D5C] bg-[#EBF2FA] px-2.5 py-0.5 rounded-lg border border-[#0B2D5C]/25 inline-block">
+                                            {{ $p->assignment->module->courseClass->subject->name }}
+                                        </span>
+                                        <p class="font-extrabold text-sm text-[#0B2D5C] mt-2">{{ $p->portfolio_title ?? $p->assignment->title }}</p>
+                                    </div>
+                                    <div class="pt-2.5 border-t border-slate-200 flex items-center justify-between gap-2">
+                                        <span class="font-extrabold font-space text-sm text-[#0B2D5C] tabular-nums">Skor {{ $p->final_score }}</span>
+                                        <form action="{{ route('student.portfolio.toggle', $p) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50">
+                                                Sembunyikan
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <x-empty-state title="Belum ada karya portofolio" description="Tandai karya praktik terbaikmu yang sudah dinilai di bawah ini untuk tampil di portofolio publik." />
+                    @endif
+
+                    @php $unpinnedPractices = ($gradedPracticeSubmissions ?? collect())->where('is_portfolio', false); @endphp
+                    @if($unpinnedPractices->isNotEmpty())
+                        <div class="pt-3 border-t border-slate-200 space-y-2 text-xs">
+                            <p class="font-bold text-slate-700">Karya Praktik Dinilai (Tandai ke Portofolio)</p>
+                            @foreach($unpinnedPractices as $gp)
+                                <div class="flex items-center justify-between gap-2 py-2 border-b border-slate-100 last:border-0">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-[#0B2D5C] truncate">{{ $gp->assignment->title }}</p>
+                                        <p class="text-slate-600">{{ $gp->assignment->module->courseClass->subject->name }} &bull; Nilai {{ $gp->final_score }}</p>
+                                    </div>
+                                    <form action="{{ route('student.portfolio.toggle', $gp) }}" method="POST">
+                                        @csrf
+                                        <button type="submit" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#EBF2FA] border border-[#0B2D5C]/25 text-[#0B2D5C] font-extrabold shrink-0 hover:bg-[#e1efc6]">
+                                            + Tampilkan di Portofolio
+                                        </button>
+                                    </form>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            <!-- Tab 4: Riwayat Kelas -->
+            <div x-show="activeTab === 'riwayat'"
+                 x-cloak
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 translate-y-1.5"
+                 x-transition:enter-end="opacity-100 translate-y-0">
+                <div class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs space-y-4">
+                    <div>
+                        <h2 class="text-base font-extrabold font-space text-[#0B2D5C]">Riwayat penempatan kelas</h2>
+                        <p class="text-xs text-slate-600 mt-0.5">Catatan historis rombongan belajar per tahun ajaran</p>
+                    </div>
+
+                    @if(($enrollments ?? collect())->isNotEmpty())
+                        <div class="divide-y divide-slate-200/80 border-t border-slate-200/80 text-xs">
+                            @foreach($enrollments as $enr)
+                                <div class="py-3.5 flex items-center justify-between gap-2">
+                                    <div>
+                                        <p class="font-extrabold text-sm text-[#0B2D5C]">{{ $enr->schoolClass?->name ?? '-' }}</p>
+                                        <p class="text-xs text-slate-600 mt-0.5">{{ $enr->academicYear?->label ?? '-' }}</p>
+                                    </div>
+                                    <x-badge :variant="$enr->status === 'lulus' ? 'lime' : 'aktif'" size="xs" :dot="false">
+                                        {{ ucwords(str_replace('_', ' ', $enr->status)) }}
+                                    </x-badge>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <x-empty-state title="Belum ada riwayat penempatan kelas" description="Riwayat perpindahan rombel lintas tahun ajaran akan tercatat di sini." />
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+</x-student-mobile-layout>

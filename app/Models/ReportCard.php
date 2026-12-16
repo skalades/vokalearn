@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Models;
+
+use App\Traits\BelongsToSchool;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ReportCard extends Model
+{
+    use BelongsToSchool;
+
+    protected $fillable = [
+        'school_id',
+        'academic_year_id',
+        'student_id',
+        'class_id',
+        'homeroom_teacher_id',
+        'phase',
+        'sick_days',
+        'permission_days',
+        'absent_days',
+        'extracurriculars',
+        'achievements',
+        'pkl_summary',
+        'homeroom_notes',
+        'promotion_decision',
+        'verification_token',
+        'published_at',
+        'pdf_path',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'sick_days' => 'integer',
+            'permission_days' => 'integer',
+            'absent_days' => 'integer',
+            'extracurriculars' => 'array',
+            'achievements' => 'array',
+            'pkl_summary' => 'array',
+            'published_at' => 'datetime',
+        ];
+    }
+
+    public function academicYear(): BelongsTo
+    {
+        return $this->belongsTo(AcademicYear::class);
+    }
+
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function schoolClass(): BelongsTo
+    {
+        return $this->belongsTo(SchoolClass::class, 'class_id');
+    }
+
+    public function homeroomTeacher(): BelongsTo
+    {
+        return $this->belongsTo(Teacher::class, 'homeroom_teacher_id');
+    }
+
+    public function scopeReleased(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q) {
+            $q->whereNotNull('published_at')
+                ->orWhereHas('academicYear', fn ($ay) => $ay->whereNotNull('report_release_at')->where('report_release_at', '<=', now()));
+        });
+    }
+
+    public function isReleased(): bool
+    {
+        return $this->published_at !== null || ($this->academicYear?->isReportReleased() ?? false);
+    }
+}
