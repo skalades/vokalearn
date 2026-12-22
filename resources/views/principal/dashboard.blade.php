@@ -9,7 +9,7 @@
     $complianceRate = $totalAtt > 0 ? round((($attendanceSummary['hadir'] + $attendanceSummary['pkl']) / $totalAtt) * 100) : 0;
 @endphp
 
-<x-app-layout title="Kepala Sekolah — Dashboard Eksekutif">
+<x-app-layout title="Kepala Sekolah | Dashboard Eksekutif">
     <x-page-header
         title="Dashboard Eksekutif Kepala Sekolah"
         subtitle="Monitoring kinerja pembelajaran, keaktifan siswa, presensi 2-lapis, dan capaian nilai akademik sekolah."
@@ -63,7 +63,7 @@
         <x-card title="Sebaran Jurusan SMK" subtitle="Distribusi rombel dan siswa per kompetensi keahlian" class="lg:col-span-6">
             <div class="space-y-3 text-xs">
                 @forelse($majors as $m)
-                    <div class="p-3.5 rounded-xl bg-[#F8FAF6] border border-slate-200/70 space-y-2">
+                    <div class="p-3.5 rounded-xl bg-[#F3F6FB] border border-slate-200/70 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2">

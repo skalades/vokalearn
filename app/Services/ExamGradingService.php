@@ -61,6 +61,9 @@ class ExamGradingService
 
         foreach ($exam->examQuestions as $eq) {
             $q = $eq->questionBank;
+            if (! $q) {
+                continue;
+            }
             $points = (float) ($eq->points_override ?? $q->points ?? 1);
             $totalPoints += $points;
 

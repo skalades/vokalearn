@@ -13,6 +13,7 @@ use App\Models\School;
 use App\Models\SchoolAttendance;
 use App\Models\Student;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -107,46 +108,63 @@ class AttendanceReconciliationService
         $isLate = $now->format('H:i') > $lateCutoff;
         $gateStatus = $isLate ? 'terlambat' : 'hadir';
 
-        $attendance = SchoolAttendance::where('school_id', $student->school_id)
-            ->where('student_id', $student->id)
-            ->whereDate('attendance_date', $today->toDateString())
-            ->first();
+        $attendance = DB::transaction(function () use ($student, $today, $now, $lat, $lng, $photoPath, $faceScore, $gateStatus, $isLate) {
+            Student::whereKey($student->id)->lockForUpdate()->first();
 
-        $payload = [
-            'checkin_at' => $now,
-            'checkin_lat' => $lat,
-            'checkin_lng' => $lng,
-            'checkin_photo_path' => $photoPath,
-            'face_match_score' => $faceScore,
-            'gate_status' => $gateStatus,
-            'final_status' => $isLate ? 'terlambat' : 'hadir_penuh',
-        ];
+            $existing = $this->whereOnDate(
+                SchoolAttendance::where('school_id', $student->school_id)->where('student_id', $student->id),
+                'attendance_date',
+                $today
+            )->first();
 
-        if ($attendance) {
-            $attendance->update($payload);
-        } else {
-            $attendance = SchoolAttendance::create(array_merge($payload, [
-                'school_id' => $student->school_id,
-                'student_id' => $student->id,
-                'attendance_date' => $today->toDateString(),
-            ]));
-        }
+            // Prevent accidental re-submission later in the morning from overwriting an earlier valid check-in
+            if ($existing && $existing->checkin_at !== null) {
+                if ($photoPath && $photoPath !== $existing->checkin_photo_path) {
+                    app(SchoolStorageService::class)->deleteFile($photoPath);
+                }
 
-        if ($isLate) {
-            DisciplineRecord::firstOrCreate(
-                [
+                return $existing;
+            }
+
+            $payload = [
+                'checkin_at' => $now,
+                'checkin_lat' => $lat,
+                'checkin_lng' => $lng,
+                'checkin_photo_path' => $photoPath,
+                'face_match_score' => $faceScore,
+                'gate_status' => $gateStatus,
+                'final_status' => $isLate ? 'terlambat' : 'hadir_penuh',
+            ];
+
+            if ($existing) {
+                $existing->update($payload);
+                $att = $existing;
+            } else {
+                $att = SchoolAttendance::create(array_merge($payload, [
                     'school_id' => $student->school_id,
                     'student_id' => $student->id,
-                    'record_date' => $today->toDateString(),
-                    'category' => 'terlambat',
-                ],
-                [
-                    'recorded_by' => $student->user_id,
-                    'points' => 5,
-                    'notes' => "Terlambat check-in gerbang pukul {$now->format('H:i')}",
-                ]
-            );
-        }
+                    'attendance_date' => $today->toDateString(),
+                ]));
+            }
+
+            if ($isLate) {
+                DisciplineRecord::firstOrCreate(
+                    [
+                        'school_id' => $student->school_id,
+                        'student_id' => $student->id,
+                        'record_date' => $today->toDateString(),
+                        'category' => 'terlambat',
+                    ],
+                    [
+                        'recorded_by' => $student->user_id,
+                        'points' => 5,
+                        'notes' => "Terlambat check-in gerbang pukul {$now->format('H:i')}",
+                    ]
+                );
+            }
+
+            return $att;
+        });
 
         return $this->reconcileDailyStatus($student, $today);
     }
@@ -162,10 +180,11 @@ class AttendanceReconciliationService
         $today = Carbon::today($school->timezone ?: 'Asia/Jakarta');
         $now = Carbon::now($school->timezone ?: 'Asia/Jakarta');
 
-        $attendance = SchoolAttendance::where('school_id', $student->school_id)
-            ->where('student_id', $student->id)
-            ->whereDate('attendance_date', $today->toDateString())
-            ->first();
+        $attendance = $this->whereOnDate(
+            SchoolAttendance::where('school_id', $student->school_id)->where('student_id', $student->id),
+            'attendance_date',
+            $today
+        )->first();
 
         if (! $attendance || ! $attendance->checkin_at) {
             throw ValidationException::withMessages([
@@ -186,6 +205,10 @@ class AttendanceReconciliationService
 
         $this->validateGateGeofenceAndFace($student, $school, $lat, $lng, $photoPath, null, $faceDescriptor);
 
+        if ($photoPath && $attendance->checkout_photo_path && $photoPath !== $attendance->checkout_photo_path) {
+            app(SchoolStorageService::class)->deleteFile($attendance->checkout_photo_path);
+        }
+
         $attendance->update([
             'checkout_at' => $now,
             'checkout_lat' => $lat,
@@ -204,10 +227,11 @@ class AttendanceReconciliationService
         int $actorId
     ): SchoolAttendance {
         $dateStr = $date->toDateString();
-        $attendance = SchoolAttendance::where('school_id', $student->school_id)
-            ->where('student_id', $student->id)
-            ->whereDate('attendance_date', $dateStr)
-            ->first();
+        $attendance = $this->whereOnDate(
+            SchoolAttendance::where('school_id', $student->school_id)->where('student_id', $student->id),
+            'attendance_date',
+            $date
+        )->first();
 
         $oldValues = $attendance ? $attendance->only(['gate_status', 'final_status', 'approval_status']) : null;
 
@@ -220,14 +244,16 @@ class AttendanceReconciliationService
             default => 'alfa',
         };
 
+        $isPresentOverride = in_array($status, ['hadir_penuh', 'terlambat'], true);
         $payload = [
             'gate_status' => $gateStatus,
             'final_status' => $status,
-            'approval_status' => in_array($status, ['izin', 'sakit'], true) ? 'approved' : $attendance?->approval_status,
+            'approval_status' => in_array($status, ['izin', 'sakit'], true) ? 'approved' : null,
             'approved_by' => $actorId,
             'approved_at' => now(),
             'request_reason' => $reason,
-            'checkin_at' => in_array($status, ['hadir_penuh', 'terlambat'], true) ? ($attendance?->checkin_at ?? $date->copy()->setTime(7, 0)) : $attendance?->checkin_at,
+            'checkin_at' => $isPresentOverride ? ($attendance?->checkin_at ?? $date->copy()->setTime(7, 0)) : null,
+            'checkout_at' => $isPresentOverride ? ($attendance?->checkout_at ?? $date->copy()->setTime(15, 0)) : null,
         ];
 
         if ($attendance) {
@@ -281,15 +307,19 @@ class AttendanceReconciliationService
                 ->get()
                 ->keyBy('id');
 
-            $gatePassStudentIds = GatePass::where('school_id', $session->school_id)
-                ->whereIn('student_id', $submittedIds)
-                ->whereDate('pass_date', $sessionDate)
+            $gatePassStudentIds = $this->whereOnDate(
+                GatePass::where('school_id', $session->school_id)->whereIn('student_id', $submittedIds),
+                'pass_date',
+                $session->session_date
+            )
                 ->pluck('student_id')
                 ->flip();
 
-            $gateAttMap = SchoolAttendance::where('school_id', $session->school_id)
-                ->whereIn('student_id', $submittedIds)
-                ->whereDate('attendance_date', $sessionDate)
+            $gateAttMap = $this->whereOnDate(
+                SchoolAttendance::where('school_id', $session->school_id)->whereIn('student_id', $submittedIds),
+                'attendance_date',
+                $session->session_date
+            )
                 ->get()
                 ->keyBy('student_id');
 
@@ -385,18 +415,26 @@ class AttendanceReconciliationService
         }
     }
 
-    public function reconcileDailyStatus(Student $student, Carbon $date, bool $endOfDayFinalize = false): SchoolAttendance
-    {
+    public function reconcileDailyStatus(
+        Student $student,
+        Carbon $date,
+        bool $endOfDayFinalize = false,
+        ?int $preloadedScheduledCount = null,
+        ?SchoolAttendance $preloadedAttendance = null,
+        ?Collection $preloadedClassSessions = null,
+        ?bool $preloadedEarlyDismissal = null
+    ): SchoolAttendance {
         $dateStr = $date->toDateString();
 
         if ($student->is_on_pkl) {
             return $this->markOnPkl($student, $date);
         }
 
-        $attendance = SchoolAttendance::where('school_id', $student->school_id)
-            ->where('student_id', $student->id)
-            ->whereDate('attendance_date', $dateStr)
-            ->first();
+        $attendance = $preloadedAttendance ?? $this->whereOnDate(
+            SchoolAttendance::where('school_id', $student->school_id)->where('student_id', $student->id),
+            'attendance_date',
+            $date
+        )->first();
 
         if (! $attendance) {
             $attendance = SchoolAttendance::create([
@@ -415,12 +453,12 @@ class AttendanceReconciliationService
             return $attendance->fresh();
         }
 
-        $classSessionsToday = ClassAttendance::where('student_id', $student->id)
-            ->whereHas('session', fn ($q) => $q->whereDate('session_date', $dateStr))
+        $classSessionsToday = $preloadedClassSessions ?? ClassAttendance::where('student_id', $student->id)
+            ->whereHas('session', fn ($q) => $this->whereOnDate($q, 'session_date', $date))
             ->get();
 
-        $scheduledCount = 0;
-        if ($student->current_class_id) {
+        $scheduledCount = $preloadedScheduledCount ?? 0;
+        if ($preloadedScheduledCount === null && $student->current_class_id) {
             $activeYearId = AcademicYear::withoutGlobalScopes()
                 ->where('school_id', $student->school_id)
                 ->where('is_active', true)
@@ -438,11 +476,20 @@ class AttendanceReconciliationService
         $attendedSessions = $classSessionsToday->whereIn('status', ['hadir', 'dispen'])->count();
         $hasBolos = $classSessionsToday->where('status', 'bolos_mapel')->isNotEmpty();
 
+        $hasEarlyDismissal = $preloadedEarlyDismissal ?? ($endOfDayFinalize && $this->whereOnDate(
+            GatePass::withoutGlobalScopes()
+                ->where('school_id', $student->school_id)
+                ->where('student_id', $student->id)
+                ->where('type', 'pulang_awal'),
+            'pass_date',
+            $date
+        )->exists());
+
         if (! $attendance->checkin_at) {
             $finalStatus = 'alfa';
         } elseif ($hasBolos) {
             $finalStatus = 'bolos_mapel';
-        } elseif ($endOfDayFinalize && ! $attendance->checkout_at) {
+        } elseif ($endOfDayFinalize && ! $attendance->checkout_at && ! $hasEarlyDismissal) {
             $finalStatus = 'tidak_checkout';
         } elseif ($attendance->gate_status === 'terlambat') {
             $finalStatus = 'terlambat';
@@ -461,10 +508,11 @@ class AttendanceReconciliationService
 
     public function markOnPkl(Student $student, Carbon $date): SchoolAttendance
     {
-        $existing = SchoolAttendance::where('school_id', $student->school_id)
-            ->where('student_id', $student->id)
-            ->whereDate('attendance_date', $date->toDateString())
-            ->first();
+        $existing = $this->whereOnDate(
+            SchoolAttendance::where('school_id', $student->school_id)->where('student_id', $student->id),
+            'attendance_date',
+            $date
+        )->first();
 
         if ($existing) {
             $existing->update([
@@ -496,14 +544,29 @@ class AttendanceReconciliationService
             return 0;
         }
 
-        $isHoliday = AcademicHoliday::withoutGlobalScopes()
-            ->where('school_id', $school->id)
-            ->whereDate('holiday_date', $dateStr)
-            ->exists();
+        $isHoliday = $this->whereOnDate(
+            AcademicHoliday::withoutGlobalScopes()->where('school_id', $school->id),
+            'holiday_date',
+            $date
+        )->exists();
 
         if ($isHoliday) {
             return 0;
         }
+
+        $activeYearId = AcademicYear::withoutGlobalScopes()
+            ->where('school_id', $school->id)
+            ->where('is_active', true)
+            ->value('id');
+
+        $scheduledByClassId = ClassSchedule::withoutGlobalScopes()
+            ->join('course_classes', 'course_classes.id', '=', 'class_schedules.course_class_id')
+            ->where('class_schedules.school_id', $school->id)
+            ->where('class_schedules.day_of_week', $date->dayOfWeekIso)
+            ->when($activeYearId, fn ($q) => $q->where('course_classes.academic_year_id', $activeYearId))
+            ->selectRaw('course_classes.class_id as class_id, COUNT(*) as cnt')
+            ->groupBy('course_classes.class_id')
+            ->pluck('cnt', 'class_id');
 
         $processed = 0;
 
@@ -511,9 +574,47 @@ class AttendanceReconciliationService
             ->where('school_id', $school->id)
             ->where('status', 'aktif')
             ->with('user')
-            ->chunkById(100, function ($students) use ($date, $endOfDay, &$processed) {
+            ->chunkById(100, function ($students) use ($school, $date, $endOfDay, $scheduledByClassId, &$processed) {
+                $studentIds = $students->pluck('id');
+
+                $attMap = $this->whereOnDate(
+                    SchoolAttendance::withoutGlobalScopes()->where('school_id', $school->id)->whereIn('student_id', $studentIds),
+                    'attendance_date',
+                    $date
+                )->get()->keyBy('student_id');
+
+                $classAttByStudent = ClassAttendance::withoutGlobalScopes()
+                    ->where('school_id', $school->id)
+                    ->whereIn('student_id', $studentIds)
+                    ->whereHas('session', fn ($q) => $this->whereOnDate($q->withoutGlobalScopes(), 'session_date', $date))
+                    ->get()
+                    ->groupBy('student_id');
+
+                $earlyDismissalSet = $endOfDay
+                    ? $this->whereOnDate(
+                        GatePass::withoutGlobalScopes()
+                            ->where('school_id', $school->id)
+                            ->whereIn('student_id', $studentIds)
+                            ->where('type', 'pulang_awal'),
+                        'pass_date',
+                        $date
+                    )->pluck('student_id')->flip()
+                    : collect();
+
                 foreach ($students as $student) {
-                    $result = $this->reconcileDailyStatus($student, $date, $endOfDay);
+                    $schedCount = $student->current_class_id
+                        ? (int) ($scheduledByClassId->get($student->current_class_id) ?? 0)
+                        : 0;
+
+                    $result = $this->reconcileDailyStatus(
+                        student: $student,
+                        date: $date,
+                        endOfDayFinalize: $endOfDay,
+                        preloadedScheduledCount: $schedCount,
+                        preloadedAttendance: $attMap->get($student->id),
+                        preloadedClassSessions: $classAttByStudent->get($student->id, collect()),
+                        preloadedEarlyDismissal: $endOfDay ? $earlyDismissalSet->has($student->id) : false
+                    );
 
                     if ($result->final_status === 'alfa' && ! $endOfDay && $student->parent_phone_wa) {
                         $this->whatsapp->queueMessage(
@@ -531,5 +632,16 @@ class AttendanceReconciliationService
             });
 
         return $processed;
+    }
+
+    /**
+     * Index-friendly SARGable date filter compatible with both MySQL DATE and SQLite TEXT/DATETIME columns.
+     */
+    protected function whereOnDate($query, string $column, Carbon $date)
+    {
+        $start = $date->toDateString();
+        $nextDay = $date->copy()->addDay()->toDateString();
+
+        return $query->where($column, '>=', $start)->where($column, '<', $nextDay);
     }
 }

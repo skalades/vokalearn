@@ -1,4 +1,4 @@
-<x-app-layout title="Identitas, Libur & Pengumuman — Admin Sekolah">
+<x-app-layout title="Identitas, Libur & Pengumuman | Admin Sekolah">
     <x-page-header title="Pengaturan Sekolah, Kalender Libur & Broadcast" subtitle="Konfigurasi identitas rapor (logo/stempel/TTD), jam presensi, geofencing GPS, hari libur, pengumuman, serta log WhatsApp.">
         <form action="{{ route('admin.settings.vokatrack-sync') }}" method="POST">
             @csrf

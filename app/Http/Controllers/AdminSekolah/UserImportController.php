@@ -2,14 +2,24 @@
 
 namespace App\Http\Controllers\AdminSekolah;
 
+use App\Exports\CleanRaportWorkbookExport;
 use App\Exports\EraporExport;
 use App\Exports\UserImportTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Imports\StudentsImport;
 use App\Imports\TeachersImport;
 use App\Models\AcademicYear;
+use App\Models\AssignmentSubmission;
+use App\Models\Certificate;
+use App\Models\CourseClass;
+use App\Models\DisciplineRecord;
+use App\Models\ExamAttempt;
+use App\Models\GatePass;
 use App\Models\Major;
+use App\Models\QuestionBank;
+use App\Models\ReportCard;
 use App\Models\School;
+use App\Models\SchoolAttendance;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
@@ -17,6 +27,8 @@ use App\Models\SubjectFinalGrade;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\RaportLegerImportService;
+use App\Services\SubjectGradeSheetImportService;
 use App\Services\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -77,6 +89,15 @@ class UserImportController extends Controller
             'specialization' => ['nullable', 'string', 'max:120'],
         ]);
 
+        $data['email'] = strtolower(trim($data['email']));
+        if ($data['role'] !== 'kepala-sekolah' && ! empty($data['nip'])) {
+            $nip = trim($data['nip']);
+            if (Teacher::where('nip', $nip)->exists()) {
+                return back()->withErrors(['nip' => "NIP {$nip} sudah terdaftar di sekolah ini."])->withInput();
+            }
+            $data['nip'] = $nip;
+        }
+
         DB::transaction(function () use ($data) {
             $user = User::create([
                 'school_id' => app(TenantContext::class)->schoolId(),
@@ -120,10 +141,15 @@ class UserImportController extends Controller
             'parent_phone_wa' => ['nullable', 'string', 'max:30'],
         ]);
 
+        $data['email'] = strtolower(trim($data['email']));
+        if (! empty($data['parent_email'])) {
+            $data['parent_email'] = strtolower(trim($data['parent_email']));
+        }
+
         $schoolId = app(TenantContext::class)->schoolId();
         $existingParent = null;
         if (! empty($data['parent_email'])) {
-            $existingParent = User::where('email', $data['parent_email'])->first();
+            $existingParent = User::withoutGlobalScopes()->where('email', $data['parent_email'])->first();
             if ($existingParent && ($existingParent->role !== 'orang-tua' || (int) $existingParent->school_id !== (int) $schoolId)) {
                 return back()->withErrors([
                     'parent_email' => 'Email orang tua sudah digunakan oleh akun lain yang bukan orang tua di sekolah ini.',
@@ -266,6 +292,15 @@ class UserImportController extends Controller
             'specialization' => ['nullable', 'string', 'max:120'],
         ]);
 
+        if ($data['role'] !== 'kepala-sekolah' && ! empty($data['nip'])) {
+            $nip = trim($data['nip']);
+            $existingTeacherId = $user->teacher?->id;
+            if (Teacher::where('nip', $nip)->when($existingTeacherId, fn ($q) => $q->where('id', '!=', $existingTeacherId))->exists()) {
+                return back()->withErrors(['nip' => "NIP {$nip} sudah digunakan oleh guru lain di sekolah ini."])->withInput();
+            }
+            $data['nip'] = $nip;
+        }
+
         DB::transaction(function () use ($user, $data) {
             $user->update([
                 'name' => $data['name'],
@@ -316,6 +351,37 @@ class UserImportController extends Controller
             abort(403);
         }
 
+        $user->loadMissing(['student', 'teacher']);
+        if ($user->student) {
+            $hasStudentHistory = ReportCard::where('student_id', $user->student->id)->exists()
+                || SubjectFinalGrade::where('student_id', $user->student->id)->exists()
+                || Certificate::where('student_id', $user->student->id)->exists()
+                || ExamAttempt::where('student_id', $user->student->id)->exists()
+                || AssignmentSubmission::where('student_id', $user->student->id)->exists()
+                || SchoolAttendance::where('student_id', $user->student->id)->exists();
+            if ($hasStudentHistory) {
+                return back()->with('error', 'Akun siswa memiliki histori presensi, tugas, ujian, nilai, rapor, atau sertifikat. Gunakan tombol Nonaktifkan agar arsip akademik tetap utuh.');
+            }
+        }
+
+        if ($user->teacher) {
+            $hasTeacherHistory = CourseClass::where('teacher_id', $user->teacher->id)->orWhere('co_teacher_id', $user->teacher->id)->exists()
+                || SchoolClass::where('homeroom_teacher_id', $user->teacher->id)->exists()
+                || Major::where('head_teacher_id', $user->teacher->id)->exists()
+                || QuestionBank::where('teacher_id', $user->teacher->id)->exists()
+                || ReportCard::where('homeroom_teacher_id', $user->teacher->id)->exists();
+            if ($hasTeacherHistory) {
+                return back()->with('error', 'Akun guru terikat pada kelas mengajar, bank soal, jurusan, atau arsip rapor. Gunakan tombol Nonaktifkan agar arsip akademik tetap utuh.');
+            }
+        }
+
+        if (
+            GatePass::where('issued_by', $user->id)->exists()
+            || DisciplineRecord::where('recorded_by', $user->id)->exists()
+        ) {
+            return back()->with('error', 'Akun ini tercatat sebagai penerbit izin piket/catatan BK. Gunakan tombol Nonaktifkan agar histori tetap utuh.');
+        }
+
         $name = $user->name;
         $schoolId = $user->school_id;
         $audit->record(
@@ -352,7 +418,8 @@ class UserImportController extends Controller
 
         $existingParent = null;
         if (! empty($data['parent_email'])) {
-            $existingParent = User::where('email', $data['parent_email'])->first();
+            $data['parent_email'] = strtolower(trim($data['parent_email']));
+            $existingParent = User::withoutGlobalScopes()->where('email', $data['parent_email'])->first();
             if ($existingParent && ($existingParent->role !== 'orang-tua' || (int) $existingParent->school_id !== (int) $school->id)) {
                 return back()->withErrors([
                     'parent_email' => 'Email orang tua sudah digunakan oleh akun non-orang-tua atau sekolah lain.',
@@ -377,6 +444,17 @@ class UserImportController extends Controller
                         'phone_wa' => $data['parent_phone_wa'] ?? null,
                     ]);
                     $parentId = $parent->id;
+                }
+            }
+
+            if (in_array($data['status'], ['lulus', 'pindah', 'keluar'], true) && $student->current_class_id) {
+                $activeYear = AcademicYear::where('is_active', true)->first();
+                if ($activeYear) {
+                    $enrStatus = $data['status'] === 'lulus' ? 'lulus' : 'mutasi';
+                    StudentEnrollment::updateOrCreate(
+                        ['academic_year_id' => $activeYear->id, 'student_id' => $student->id],
+                        ['school_id' => $school->id, 'class_id' => $student->current_class_id, 'status' => $enrStatus, 'promoted_at' => now()]
+                    );
                 }
             }
 
@@ -406,6 +484,10 @@ class UserImportController extends Controller
 
     public function downloadTemplate(Request $request, string $type): BinaryFileResponse|StreamedResponse
     {
+        if (! in_array($type, ['students', 'teachers'], true)) {
+            abort(404);
+        }
+
         $format = strtolower((string) $request->query('format', 'csv'));
         if ($format === 'xlsx') {
             return Excel::download(
@@ -449,7 +531,7 @@ class UserImportController extends Controller
                 ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
                 ->chunkById(200, function ($grades) use ($out) {
                     foreach ($grades as $g) {
-                        fputcsv($out, [
+                        $row = [
                             $g->student?->nisn,
                             $g->student?->nis,
                             $g->student?->user?->name,
@@ -458,11 +540,85 @@ class UserImportController extends Controller
                             $g->courseClass?->subject?->name,
                             $g->numeric_score,
                             $g->competency_description,
-                        ]);
+                        ];
+                        fputcsv($out, array_map(fn ($cell) => is_string($cell) && preg_match('/^[=+\-@\t\r]/', $cell) ? "'{$cell}" : $cell, $row));
                     }
                 });
 
             fclose($out);
         }, 'ekspor-erapor-smk-'.now()->format('Ymd').'.csv');
+    }
+
+    public function importRaportLeger(Request $request, RaportLegerImportService $importer): RedirectResponse
+    {
+        $data = $request->validate([
+            'raport_file' => ['required', 'file', 'mimes:xlsx,xls', 'max:20480'],
+            'major_id' => ['nullable', $this->tenantExists('majors')],
+        ]);
+
+        $school = app(TenantContext::class)->school();
+        if (! $school) {
+            abort(403);
+        }
+
+        $major = ! empty($data['major_id']) ? Major::find($data['major_id']) : null;
+        $stats = $importer->importToDatabase(
+            filePath: $request->file('raport_file')->getRealPath(),
+            school: $school,
+            major: $major,
+            actorId: auth()->id()
+        );
+
+        return back()->with(
+            'success',
+            "Leger rapor berhasil dibersihkan & diimpor: {$stats['students_created']} siswa baru, {$stats['students_updated']} diperbarui, {$stats['grades_imported']} nilai mapel, dan {$stats['report_cards_imported']} rapor semester."
+        );
+    }
+
+    public function importSubjectGrades(
+        Request $request,
+        SubjectGradeSheetImportService $importer
+    ): RedirectResponse {
+        $request->validate([
+            'grade_files' => ['required', 'array', 'min:1', 'max:30'],
+            'grade_files.*' => ['required', 'file', 'mimes:xlsx,xls', 'max:20480'],
+        ]);
+
+        $school = app(TenantContext::class)->school();
+        if (! $school) {
+            abort(403);
+        }
+
+        $fileSpecs = [];
+        foreach ($request->file('grade_files', []) as $uploaded) {
+            $fileSpecs[] = [
+                'path' => $uploaded->getRealPath(),
+                'original_name' => $uploaded->getClientOriginalName(),
+            ];
+        }
+
+        $stats = $importer->importFilesToDatabase($fileSpecs, $school, auth()->id());
+
+        return back()->with(
+            'success',
+            "Impor {$stats['files_processed']} berkas selesai: {$stats['students_created']} siswa baru, {$stats['grades_imported']} nilai mapel, {$stats['report_cards_synced']} rapor, dan {$stats['ekskul_matched']} nilai ekskul."
+        );
+    }
+
+    public function exportCleanLegerBackup(Request $request): BinaryFileResponse
+    {
+        $school = app(TenantContext::class)->school();
+        if (! $school) {
+            abort(403);
+        }
+
+        $majorId = $request->filled('major_id') ? Major::where('id', $request->integer('major_id'))->value('id') : null;
+        $classId = $request->filled('class_id') ? SchoolClass::where('id', $request->integer('class_id'))->value('id') : null;
+
+        return Excel::download(
+            new CleanRaportWorkbookExport($school, $classId, $majorId),
+            'backup-leger-rapor-bersih-'.now()->format('Ymd-His').'.xlsx',
+            ExcelWriter::XLSX
+        );
     }
 }

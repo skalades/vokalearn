@@ -434,7 +434,7 @@
                                 </svg>
                             </div>
                             <div class="min-w-0">
-                                <p class="text-sm font-extrabold font-space text-[#10211D] leading-snug">Perlu remedial ({{ $remedials->count() }} mapel)</p>
+                                <p class="text-sm font-extrabold font-space text-[#0B2D5C] leading-snug">Perlu remedial ({{ $remedials->count() }} mapel)</p>
                                 <p class="text-xs text-amber-900 font-medium truncate">
                                     Nilai di bawah KKTP, ketuk untuk melihat daftar tindakan
                                 </p>

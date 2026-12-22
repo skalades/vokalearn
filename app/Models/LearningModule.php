@@ -58,57 +58,70 @@ class LearningModule extends Model
 
     public function isUnlockedFor(Student $student): bool
     {
+        if (! $this->is_published) {
+            return false;
+        }
+
         if (! $this->is_sequential || $this->order_index <= 1) {
             return true;
         }
 
-        $previousModule = self::where('course_class_id', $this->course_class_id)
+        $previousModules = self::where('course_class_id', $this->course_class_id)
+            ->where('is_published', true)
             ->where('order_index', '<', $this->order_index)
             ->orderByDesc('order_index')
-            ->first();
+            ->get();
 
-        if (! $previousModule) {
+        if ($previousModules->isEmpty()) {
             return true;
         }
 
-        $materialIds = $previousModule->materials()->pluck('id');
-        if ($materialIds->isNotEmpty()) {
-            $completedCount = MaterialProgress::where('student_id', $student->id)
-                ->whereIn('material_id', $materialIds)
-                ->whereNotNull('completed_at')
-                ->count();
+        $kktp = (float) ($this->courseClass?->subject?->kktp ?? 75);
 
-            if ($completedCount < $materialIds->count()) {
-                return false;
-            }
-        }
+        foreach ($previousModules as $previousModule) {
+            $materialIds = $previousModule->materials()->pluck('id');
+            if ($materialIds->isNotEmpty()) {
+                $completedCount = MaterialProgress::where('student_id', $student->id)
+                    ->whereIn('material_id', $materialIds)
+                    ->whereNotNull('completed_at')
+                    ->count();
 
-        $previousQuizzes = $previousModule->exams()
-            ->where('is_published', true)
-            ->where('exam_type', '!=', 'remedial')
-            ->get();
-
-        if ($previousQuizzes->isNotEmpty()) {
-            $kktp = (float) ($this->courseClass?->subject?->kktp ?? 75);
-            foreach ($previousQuizzes as $quiz) {
-                $passed = ExamAttempt::where('exam_id', $quiz->id)
-                    ->where('student_id', $student->id)
-                    ->where('status', 'graded')
-                    ->where('score', '>=', $kktp)
-                    ->exists();
-
-                if (! $passed) {
-                    $passed = RemedialRecord::where('course_class_id', $this->course_class_id)
-                        ->where('student_id', $student->id)
-                        ->where('source_type', 'exam')
-                        ->where('source_id', $quiz->id)
-                        ->where('status', 'tuntas')
-                        ->exists();
-                }
-
-                if (! $passed) {
+                if ($completedCount < $materialIds->count()) {
                     return false;
                 }
+            }
+
+            $previousQuizzes = $previousModule->exams()
+                ->where('is_published', true)
+                ->where('exam_type', '!=', 'remedial')
+                ->get();
+
+            if ($previousQuizzes->isNotEmpty()) {
+                foreach ($previousQuizzes as $quiz) {
+                    $passed = ExamAttempt::where('exam_id', $quiz->id)
+                        ->where('student_id', $student->id)
+                        ->where('status', 'graded')
+                        ->where('score', '>=', $kktp)
+                        ->exists();
+
+                    if (! $passed) {
+                        $passed = RemedialRecord::where('course_class_id', $this->course_class_id)
+                            ->where('student_id', $student->id)
+                            ->where('source_type', 'exam')
+                            ->where('source_id', $quiz->id)
+                            ->where('status', 'tuntas')
+                            ->exists();
+                    }
+
+                    if (! $passed) {
+                        return false;
+                    }
+                }
+            }
+
+            // Stop walking backwards once we reach an unlocked/non-sequential entry-point module
+            if (! $previousModule->is_sequential) {
+                break;
             }
         }
 

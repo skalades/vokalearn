@@ -1,4 +1,4 @@
-<x-app-layout title="Kenaikan Kelas & Alumni (3 & 4 Tahun) — Admin Sekolah">
+<x-app-layout title="Kenaikan Kelas & Alumni (3 & 4 Tahun) | Admin Sekolah">
     <x-page-header title="Promotion Wizard (Kenaikan Kelas & Kelulusan)" subtitle="Mendukung otomatis skema jurusan 3 tahun (XII → Alumni) dan 4 tahun (XII → XIII → Alumni) dengan histori enrollment utuh." />
 
     <div class="grid lg:grid-cols-3 gap-6">
@@ -8,7 +8,7 @@
                     <option value="">-- Pilih Kelas Asal --</option>
                     @foreach($classes as $c)
                         <option value="{{ $c->id }}" @selected(request('source_class_id') == $c->id)>
-                            {{ $c->name }} — Tingkat {{ $c->roman_grade }} ({{ $c->major->program_duration_years }} Thn &bull; {{ $c->students_count }} siswa)
+                            {{ $c->name }} | Tingkat {{ $c->roman_grade }} ({{ $c->major->program_duration_years }} Thn &bull; {{ $c->students_count }} siswa)
                         </option>
                     @endforeach
                 </select>

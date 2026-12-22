@@ -1,6 +1,6 @@
 {{-- Mobile Fixed Bottom Navigation Bar + Slide-up Question Navigator Sheet --}}
 @if($totalQuestions > 0)
-    <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-300 px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,43,37,0.08)]">
+    <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-300 px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(11,45,92,0.08)]">
         <div class="max-w-lg mx-auto flex items-center gap-2">
             <button type="button"
                     @click="prev()"
@@ -16,7 +16,7 @@
             <button type="button"
                     @click="showNavSheet = true"
                     aria-label="Buka daftar nomor soal"
-                    class="min-h-[44px] flex-1 px-3 rounded-xl bg-[#F3F6FB] hover:bg-[#E6ECE0] border border-[#647894] text-[#0B2D5C] font-space font-bold text-xs inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]">
+                    class="min-h-[44px] flex-1 px-3 rounded-xl bg-[#F3F6FB] hover:bg-[#EBF2FA] border border-[#647894] text-[#0B2D5C] font-space font-bold text-xs inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]">
                 <svg width="16" height="16" class="w-4 h-4 text-[#0B2D5C] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="3" y="3" width="7" height="7" rx="1"/>
                     <rect x="14" y="3" width="7" height="7" rx="1"/>

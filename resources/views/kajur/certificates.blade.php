@@ -1,4 +1,4 @@
-<x-app-layout title="E-Sertifikat Kompetensi & Review Soal — Kajur">
+<x-app-layout title="E-Sertifikat Kompetensi & Review Soal | Kajur">
     <x-page-header title="E-Sertifikat Kompetensi & Review Bank Soal" subtitle="Terbitkan sertifikat kejuruan bertoken QR publik dan review validitas soal kejuruan." />
 
     <div class="grid lg:grid-cols-2 gap-6">
@@ -7,7 +7,7 @@
                 @csrf
                 <select name="student_id" required class="w-full rounded-xl border border-slate-300 px-3 py-2">
                     @foreach($students as $st)
-                        <option value="{{ $st->id }}">{{ $st->user->name }} — {{ $st->major->code }}</option>
+                        <option value="{{ $st->id }}">{{ $st->user->name }} ({{ $st->major->code }})</option>
                     @endforeach
                 </select>
                 <input type="text" name="title" placeholder="Judul Sertifikat (cth: Sertifikat UKK Web Development)" required class="w-full rounded-xl border border-slate-300 px-3 py-2">

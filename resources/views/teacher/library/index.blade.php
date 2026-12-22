@@ -1,4 +1,4 @@
-<x-app-layout title="E-Library Jurusan — VokaLearn">
+<x-app-layout title="E-Library Jurusan | VokaLearn">
     <x-page-header title="E-Library & Bank Bahan Ajar Jurusan" subtitle="Repositori terpusat Modul Ajar, LKPD, Buku Paket Digital, dan Job Sheet praktik." />
 
     <div class="grid lg:grid-cols-3 gap-6">

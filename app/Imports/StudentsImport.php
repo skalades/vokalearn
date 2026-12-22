@@ -12,19 +12,30 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Maatwebsite\Excel\Concerns\ToCollection;
+use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
-class StudentsImport implements ToCollection, WithHeadingRow
+class StudentsImport implements ToCollection, WithChunkReading, WithHeadingRow
 {
     public int $imported = 0;
 
     /** @var array<int, string> */
     public array $errors = [];
 
+    /** @var array<string, string> */
+    protected array $passwordHashMemo = [];
+
+    protected int $currentRow = 1;
+
     public function __construct(
         protected int $schoolId,
         protected ?AcademicYear $activeYear = null
     ) {}
+
+    public function chunkSize(): int
+    {
+        return 200;
+    }
 
     public function collection(Collection $rows): void
     {
@@ -34,22 +45,26 @@ class StudentsImport implements ToCollection, WithHeadingRow
             ->where('status', 'aktif')
             ->count();
 
-        $rowNum = 1;
         foreach ($rows as $row) {
-            $rowNum++;
+            $this->currentRow++;
+            $rowNum = $this->currentRow;
             $data = collect($row)->mapWithKeys(fn ($v, $k) => [strtolower(trim((string) $k)) => trim((string) $v)]);
 
             $name = (string) ($data['nama'] ?? $data['name'] ?? '');
             $nisn = (string) ($data['nisn'] ?? '');
             $nis = (string) ($data['nis'] ?? $data['nipd'] ?? $nisn);
             $className = (string) ($data['kelas'] ?? $data['rombel'] ?? '');
-            $email = (string) ($data['email'] ?? '');
+            $email = strtolower((string) ($data['email'] ?? ''));
             if ($email === '' && $nisn !== '') {
-                $email = "{$nisn}@siswa.vokalearn.id";
+                $email = strtolower("{$nisn}@siswa.vokalearn.id");
             }
             $parentWa = (string) ($data['no_hp_ortu'] ?? $data['parent_phone_wa'] ?? '');
-            $parentEmail = trim((string) ($data['email_ortu'] ?? $data['parent_email'] ?? ''));
+            $parentEmail = strtolower(trim((string) ($data['email_ortu'] ?? $data['parent_email'] ?? '')));
             $parentName = trim((string) ($data['nama_ortu'] ?? $data['parent_name'] ?? ''));
+
+            if ($name === '' && $nisn === '' && $className === '') {
+                continue;
+            }
 
             if ($name === '' || $nisn === '') {
                 $this->errors[] = "Baris {$rowNum}: Nama atau NISN kosong.";
@@ -57,13 +72,19 @@ class StudentsImport implements ToCollection, WithHeadingRow
                 continue;
             }
 
-            if ($school && ($activeCount + $this->imported) >= $school->max_students) {
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $this->errors[] = "Baris {$rowNum} ({$name}): Format email '{$email}' tidak valid.";
+
+                continue;
+            }
+
+            if ($school && $school->max_students > 0 && ($activeCount + $this->imported) >= $school->max_students) {
                 $this->errors[] = "Baris {$rowNum}: Kuota siswa aktif sekolah ({$school->max_students}) penuh.";
 
                 continue;
             }
 
-            if (Student::withoutGlobalScopes()->where('nisn', $nisn)->exists() || User::where('email', $email)->exists()) {
+            if (Student::withoutGlobalScopes()->where('nisn', $nisn)->exists() || User::withoutGlobalScopes()->where('email', $email)->exists()) {
                 $this->errors[] = "Baris {$rowNum} ({$name}): NISN {$nisn} atau email {$email} sudah terdaftar.";
 
                 continue;
@@ -86,7 +107,9 @@ class StudentsImport implements ToCollection, WithHeadingRow
                 continue;
             }
 
-            DB::transaction(function () use ($name, $email, $nis, $nisn, $schoolClass, $parentWa, $parentEmail, $parentName) {
+            $initialHash = $this->passwordHashMemo[$nisn] ??= Hash::make($nisn);
+
+            DB::transaction(function () use ($name, $email, $nis, $nisn, $schoolClass, $parentWa, $parentEmail, $parentName, $initialHash) {
                 $parentId = null;
                 if ($parentEmail !== '' && filter_var($parentEmail, FILTER_VALIDATE_EMAIL)) {
                     $existingParent = User::where('email', $parentEmail)->first();
@@ -97,7 +120,7 @@ class StudentsImport implements ToCollection, WithHeadingRow
                             'school_id' => $this->schoolId,
                             'name' => $parentName !== '' ? $parentName : "Orang Tua {$name}",
                             'email' => $parentEmail,
-                            'password' => Hash::make($nisn),
+                            'password' => $initialHash,
                             'role' => 'orang-tua',
                             'phone_wa' => $parentWa ?: null,
                         ]);
@@ -109,7 +132,7 @@ class StudentsImport implements ToCollection, WithHeadingRow
                     'school_id' => $this->schoolId,
                     'name' => $name,
                     'email' => $email,
-                    'password' => Hash::make($nisn),
+                    'password' => $initialHash,
                     'role' => 'siswa',
                 ]);
 

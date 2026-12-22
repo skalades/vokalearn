@@ -178,7 +178,7 @@
                     <div class="relative aspect-[4/3] sm:aspect-video w-full bg-slate-950">
                         <video id="selfie-video" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
                         <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                            <div class="w-36 h-44 sm:w-40 sm:h-48 rounded-full border-2 border-dashed border-[#FBBF24] shadow-[0_0_0_9999px_rgba(7,30,26,0.3)]"></div>
+                            <div class="w-36 h-44 sm:w-40 sm:h-48 rounded-full border-2 border-dashed border-[#FBBF24] shadow-[0_0_0_9999px_rgba(7,30,61,0.35)]"></div>
                         </div>
                         <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#071E3D]/85 text-white text-xs font-bold flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-[#FBBF24]" aria-hidden="true"></span>

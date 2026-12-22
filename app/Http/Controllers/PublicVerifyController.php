@@ -17,11 +17,19 @@ class PublicVerifyController extends Controller
         $token = trim((string) $request->query('token', ''));
 
         $certificate = $token !== ''
-            ? Certificate::withoutGlobalScopes()->with(['school', 'student.user', 'major', 'kajurApprover'])->where('verification_token', $token)->first()
+            ? Certificate::withoutGlobalScopes()
+                ->with(['school', 'student.user', 'major', 'kajurApprover'])
+                ->where('verification_token', $token)
+                ->whereHas('school', fn ($q) => $q->where('is_active', true))
+                ->first()
             : null;
 
         $reportCard = (! $certificate && $token !== '')
-            ? ReportCard::withoutGlobalScopes()->with(['school', 'academicYear', 'student.user', 'schoolClass'])->where('verification_token', $token)->first()
+            ? ReportCard::withoutGlobalScopes()
+                ->with(['school', 'academicYear', 'student.user', 'schoolClass'])
+                ->where('verification_token', $token)
+                ->whereHas('school', fn ($q) => $q->where('is_active', true))
+                ->first()
             : null;
 
         return view('public.verify', compact('token', 'certificate', 'reportCard'));
@@ -32,6 +40,7 @@ class PublicVerifyController extends Controller
         $student = Student::withoutGlobalScopes()
             ->with(['school', 'user', 'major', 'currentClass'])
             ->where('nisn', $nisn)
+            ->whereHas('school', fn ($q) => $q->where('is_active', true))
             ->firstOrFail();
 
         $portfolios = AssignmentSubmission::withoutGlobalScopes()
@@ -48,8 +57,10 @@ class PublicVerifyController extends Controller
             ->get();
 
         $pklReport = ReportCard::withoutGlobalScopes()
+            ->with('academicYear')
             ->where('student_id', $student->id)
             ->whereNotNull('pkl_summary')
+            ->released()
             ->latest('id')
             ->first();
 

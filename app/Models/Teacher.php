@@ -17,6 +17,7 @@ class Teacher extends Model
         'nip',
         'nuptk',
         'specialization',
+        'signature_path',
     ];
 
     public function user(): BelongsTo

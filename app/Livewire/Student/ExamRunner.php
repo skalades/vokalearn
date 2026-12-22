@@ -6,6 +6,7 @@ use App\Models\ExamAttempt;
 use App\Models\QuestionBank;
 use App\Services\ExamGradingService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -114,12 +115,26 @@ class ExamRunner extends Component
         }
         $this->answers = $sanitizedAnswers;
 
-        $this->attempt->update([
-            'answers' => $sanitizedAnswers,
-            'submitted_at' => $this->attempt->isExpired() ? $this->attempt->expiresAt() : now(),
-        ]);
+        $graded = DB::transaction(function () use ($grading, $sanitizedAnswers) {
+            $locked = ExamAttempt::with('exam')->lockForUpdate()->find($this->attempt->id);
+            if (! $locked || $locked->status !== 'in_progress') {
+                return null;
+            }
 
-        $this->attempt = $grading->gradeAttempt($this->attempt);
+            $locked->update([
+                'answers' => $sanitizedAnswers,
+                'submitted_at' => $locked->isExpired() ? $locked->expiresAt() : now(),
+            ]);
+
+            return $grading->gradeAttempt($locked);
+        });
+
+        if (! $graded) {
+            return redirect()->route('student.exams.index')
+                ->with('info', 'Sesi ujian telah direset atau dikumpulkan sebelumnya.');
+        }
+
+        $this->attempt = $graded;
 
         return redirect()->route('student.exams.index')
             ->with('success', 'Ujian berhasil dikumpulkan. Skor Anda: '.($this->attempt->needs_manual_grading ? 'Menunggu koreksi esai' : $this->attempt->score));
@@ -132,8 +147,14 @@ class ExamRunner extends Component
             return false;
         }
 
-        $fresh = ExamAttempt::find($this->attempt->id);
-        if (! $fresh || (int) $fresh->student_id !== (int) $student->id || $fresh->status !== 'in_progress') {
+        $fresh = ExamAttempt::with('exam')->find($this->attempt->id);
+        if (
+            ! $fresh
+            || (int) $fresh->student_id !== (int) $student->id
+            || $fresh->status !== 'in_progress'
+            || ! $fresh->exam
+            || ! $fresh->exam->is_published
+        ) {
             return false;
         }
 

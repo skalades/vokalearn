@@ -5,10 +5,10 @@
         ->sortBy(fn ($item) => $item['schedule']->startSlot?->slot_number ?? 99);
 @endphp
 
-<x-app-layout title="Dashboard Guru Mapel — VokaLearn">
+<x-app-layout title="Dashboard Guru Mapel | VokaLearn">
     <x-page-header
         title="Portal Mengajar Guru"
-        :subtitle="'Tahun Ajaran: ' . ($activeYear?->label ?? '-') . ' — Kelola modul pembelajaran, tugas, ujian CBT, dan presensi sesi mapel.'"
+        :subtitle="'Tahun Ajaran: ' . ($activeYear?->label ?? '-') . '. Kelola modul pembelajaran, tugas, ujian CBT, dan presensi sesi mapel.'"
     >
         <form method="GET" action="{{ route('teacher.dashboard') }}" class="inline-flex">
             <select name="academic_year_id" aria-label="Pilih Tahun Ajaran" onchange="this.form.submit()" class="rounded-xl border border-white/20 bg-white/10 text-white px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#FBBF24]">
@@ -56,7 +56,7 @@
                                 <x-badge :variant="$cc->subject->category === 'kejuruan' ? 'forest' : 'info'" :dot="false">
                                     {{ ucfirst($cc->subject->category) }} &bull; KKTP {{ $cc->subject->kktp }}
                                 </x-badge>
-                                <span class="px-2 py-0.5 rounded-lg bg-[#F8FAF6] border border-slate-200/80 text-[11px] font-mono font-bold text-slate-600">
+                                <span class="px-2 py-0.5 rounded-lg bg-[#F3F6FB] border border-slate-200/80 text-[11px] font-mono font-bold text-slate-600">
                                     {{ $cc->weekly_jp }} JP
                                 </span>
                             </div>
@@ -67,15 +67,15 @@
                             </p>
 
                             <div class="grid grid-cols-3 gap-2 mt-3.5 pt-3 border-t border-slate-100 text-center">
-                                <div class="p-2 rounded-xl bg-[#F8FAF6]">
+                                <div class="p-2 rounded-xl bg-[#F3F6FB]">
                                     <p class="text-sm font-extrabold font-space text-[#0B2D5C]">{{ $cc->modules_count }}</p>
                                     <p class="text-[10px] font-semibold text-slate-500">Modul</p>
                                 </div>
-                                <div class="p-2 rounded-xl bg-[#F8FAF6]">
+                                <div class="p-2 rounded-xl bg-[#F3F6FB]">
                                     <p class="text-sm font-extrabold font-space text-[#0B2D5C]">{{ $cc->exams_count }}</p>
                                     <p class="text-[10px] font-semibold text-slate-500">Ujian CBT</p>
                                 </div>
-                                <div class="p-2 rounded-xl bg-[#F8FAF6]">
+                                <div class="p-2 rounded-xl bg-[#F3F6FB]">
                                     <p class="text-sm font-extrabold font-space text-[#0B2D5C]">{{ $cc->sessions_count }}</p>
                                     <p class="text-[10px] font-semibold text-slate-500">Sesi</p>
                                 </div>
@@ -104,7 +104,7 @@
                             $cc = $item['course'];
                             $sch = $item['schedule'];
                         @endphp
-                        <a href="{{ route('teacher.courses.show', $cc) }}" class="group p-3 rounded-xl bg-[#F8FAF6] hover:bg-[#EBF2FA]/70 border border-slate-200/70 hover:border-[#0B2D5C]/30 flex items-center gap-3 transition-all">
+                        <a href="{{ route('teacher.courses.show', $cc) }}" class="group p-3 rounded-xl bg-[#F3F6FB] hover:bg-[#EBF2FA]/70 border border-slate-200/70 hover:border-[#0B2D5C]/30 flex items-center gap-3 transition-all">
                             <div class="px-2.5 py-2 rounded-xl bg-[#0B2D5C] text-[#FBBF24] text-center shrink-0 min-w-[68px]">
                                 <p class="text-[11px] font-mono font-bold leading-none">{{ substr($sch->startSlot?->start_time ?? '00:00', 0, 5) }}</p>
                                 <p class="text-[9px] font-mono text-[#B8CFE8] mt-1">s/d {{ substr($sch->endSlot?->end_time ?? '00:00', 0, 5) }}</p>

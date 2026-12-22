@@ -4,12 +4,15 @@ namespace App\Livewire\Teacher;
 
 use App\Models\Exam;
 use App\Models\ExamAttempt;
+use App\Services\AuditService;
 use App\Services\ExamProctorService;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class ExamMonitor extends Component
 {
+    #[Locked]
     public Exam $exam;
 
     public string $search = '';
@@ -18,6 +21,7 @@ class ExamMonitor extends Component
 
     public bool $autoRefresh = true;
 
+    #[Locked]
     public string $exportRoute = 'teacher.exams.export';
 
     public ?string $flashMessage = null;
@@ -45,8 +49,16 @@ class ExamMonitor extends Component
     public function togglePublish(): void
     {
         $this->authorize('manage', $this->exam->courseClass);
+        $oldState = $this->exam->is_published;
         $this->exam->update(['is_published' => ! $this->exam->is_published]);
         $this->exam->refresh();
+        app(AuditService::class)->record(
+            action: 'exam.publish_toggled',
+            model: $this->exam,
+            oldValues: ['is_published' => $oldState],
+            newValues: ['is_published' => $this->exam->is_published],
+            schoolId: $this->exam->school_id
+        );
 
         $this->setFlash(
             $this->exam->is_published
@@ -58,9 +70,17 @@ class ExamMonitor extends Component
     public function regenerateToken(): void
     {
         $this->authorize('manage', $this->exam->courseClass);
+        $oldToken = $this->exam->token;
         $newToken = Str::upper(Str::random(6));
         $this->exam->update(['token' => $newToken]);
         $this->exam->refresh();
+        app(AuditService::class)->record(
+            action: 'exam.token_updated',
+            model: $this->exam,
+            oldValues: ['token' => $oldToken],
+            newValues: ['token' => $newToken],
+            schoolId: $this->exam->school_id
+        );
 
         $this->setFlash("Token CBT diperbarui menjadi {$newToken}.");
     }

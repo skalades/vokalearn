@@ -1,4 +1,4 @@
-<x-app-layout title="Penjadwalan JP & Anti-Bentrok — Admin Sekolah">
+<x-app-layout title="Penjadwalan JP & Anti-Bentrok | Admin Sekolah">
     <x-page-header title="Slot Jam Pelajaran & Jadwal Anti-Bentrok" subtitle="Pengaturan master slot JP, team teaching, dan validasi otomatis anti-bentrok guru/ruangan/kelas." />
 
     <div class="grid lg:grid-cols-3 gap-6 mb-6">
@@ -88,7 +88,7 @@
                 @csrf
                 <select name="course_class_id" required class="w-full rounded-xl border border-slate-300 px-3 py-2">
                     @foreach($courseClasses as $cc)
-                        <option value="{{ $cc->id }}">{{ $cc->schoolClass->name }} — {{ $cc->subject->name }} ({{ $cc->weekly_jp }} JP)</option>
+                        <option value="{{ $cc->id }}">{{ $cc->schoolClass->name }}: {{ $cc->subject->name }} ({{ $cc->weekly_jp }} JP)</option>
                     @endforeach
                 </select>
                 <div class="grid grid-cols-2 gap-2">

@@ -21,6 +21,8 @@ class SubjectFinalGrade extends Model
         'pas_score',
         'attendance_score',
         'numeric_score',
+        'competency_strength',
+        'competency_guidance',
         'competency_description',
         'status',
         'submitted_at',

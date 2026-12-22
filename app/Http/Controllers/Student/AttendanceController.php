@@ -66,13 +66,21 @@ class AttendanceController extends Controller
             }
         }
 
-        $service->checkInGate(
-            student: $student,
-            lat: isset($data['latitude']) ? (float) $data['latitude'] : null,
-            lng: isset($data['longitude']) ? (float) $data['longitude'] : null,
-            photoPath: $photoPath,
-            faceDescriptor: $descriptor
-        );
+        try {
+            $service->checkInGate(
+                student: $student,
+                lat: isset($data['latitude']) ? (float) $data['latitude'] : null,
+                lng: isset($data['longitude']) ? (float) $data['longitude'] : null,
+                photoPath: $photoPath,
+                faceDescriptor: $descriptor
+            );
+        } catch (\Throwable $e) {
+            if ($photoPath) {
+                $storage->deleteFile($photoPath);
+            }
+
+            throw $e;
+        }
 
         return back()->with('success', 'Presensi masuk gerbang (Lapis 1) berhasil dicatat.');
     }
@@ -103,13 +111,21 @@ class AttendanceController extends Controller
             }
         }
 
-        $service->checkOutGate(
-            student: $student,
-            lat: isset($data['latitude']) ? (float) $data['latitude'] : null,
-            lng: isset($data['longitude']) ? (float) $data['longitude'] : null,
-            photoPath: $photoPath,
-            faceDescriptor: $descriptor
-        );
+        try {
+            $service->checkOutGate(
+                student: $student,
+                lat: isset($data['latitude']) ? (float) $data['latitude'] : null,
+                lng: isset($data['longitude']) ? (float) $data['longitude'] : null,
+                photoPath: $photoPath,
+                faceDescriptor: $descriptor
+            );
+        } catch (\Throwable $e) {
+            if ($photoPath) {
+                $storage->deleteFile($photoPath);
+            }
+
+            throw $e;
+        }
 
         return back()->with('success', 'Presensi pulang (Lapis 1) berhasil dicatat.');
     }
@@ -189,6 +205,14 @@ class AttendanceController extends Controller
 
         if ((int) $session->courseClass->class_id !== (int) $student->current_class_id) {
             return back()->with('error', 'Sesi QR ini bukan untuk kelas Anda.');
+        }
+
+        $existingSessionAtt = ClassAttendance::where('class_session_id', $session->id)
+            ->where('student_id', $student->id)
+            ->first();
+
+        if ($session->verified_by_teacher_at !== null && $existingSessionAtt && $existingSessionAtt->status === 'bolos_mapel') {
+            return back()->with('error', 'Sesi kelas sudah diverifikasi oleh Guru Mapel. Hubungi guru pengampu untuk konfirmasi kehadiran.');
         }
 
         ClassAttendance::updateOrCreate(

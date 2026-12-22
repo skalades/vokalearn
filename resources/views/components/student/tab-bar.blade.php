@@ -10,8 +10,9 @@
     $countCols = match (count($tabs)) {
         2 => 'grid-cols-2',
         3 => 'grid-cols-3',
-        4 => 'grid-cols-4',
-        default => 'grid-cols-2',
+        4 => 'grid-cols-2 sm:grid-cols-4',
+        5 => 'grid-cols-3 sm:grid-cols-5',
+        default => 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6',
     };
     $visibilityClass = $mobileOnly ? 'lg:hidden' : '';
     $stickyClass = $sticky ? 'sticky top-2 lg:top-[68px] z-20' : '';

@@ -1,4 +1,4 @@
-<x-app-layout title="Kepala Jurusan — VokaLearn">
+<x-app-layout title="Kepala Jurusan | VokaLearn">
     <x-page-header
         title="Dashboard Kepala Jurusan (Kajur)"
         subtitle="Monitoring ketercapaian kompetensi kejuruan, tindak lanjut remedial TP, validasi bank soal, dan penerbitan E-Sertifikat."
@@ -21,7 +21,7 @@
             <x-card title="Program Keahlian Diampu" subtitle="Ringkasan rombel dan peserta didik binaan">
                 <div class="grid sm:grid-cols-2 gap-3.5">
                     @forelse($majors as $m)
-                        <div class="p-4 rounded-2xl bg-[#F8FAF6] border border-slate-200/80 hover:border-[#0B2D5C]/35 transition-colors space-y-2.5">
+                        <div class="p-4 rounded-2xl bg-[#F3F6FB] border border-slate-200/80 hover:border-[#0B2D5C]/35 transition-colors space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
                                 <x-badge variant="forest" size="xs" :dot="false">{{ $m->code }}</x-badge>
                                 <span class="text-[11px] font-mono font-bold text-slate-500">{{ $m->program_duration_years }} Tahun</span>
@@ -52,9 +52,9 @@
                 </div>
                 <div class="space-y-2 text-xs">
                     @forelse($cpTpStats ?? [] as $cp)
-                        <div class="p-2.5 rounded-xl bg-[#F8FAF6] border border-slate-200/70 flex items-center justify-between gap-2">
+                        <div class="p-2.5 rounded-xl bg-[#F3F6FB] border border-slate-200/70 flex items-center justify-between gap-2">
                             <div class="min-w-0">
-                                <p class="font-bold text-slate-900 truncate">{{ $cp['code'] }} — {{ $cp['title'] }}</p>
+                                <p class="font-bold text-slate-900 truncate">{{ $cp['code'] }}: {{ $cp['title'] }}</p>
                                 <p class="text-[11px] text-slate-500 truncate">{{ $cp['subject'] }} (KKTP {{ $cp['kktp'] }})</p>
                             </div>
                             @if($cp['avg_score'] !== null)
@@ -125,7 +125,7 @@
             <x-card title="E-Sertifikat Terbaru" subtitle="Sertifikat kompetensi yang baru diterbitkan">
                 <div class="space-y-2.5">
                     @forelse($recentCertificates ?? [] as $cert)
-                        <div class="p-3 rounded-xl bg-[#F8FAF6] border border-slate-200/70 text-xs">
+                        <div class="p-3 rounded-xl bg-[#F3F6FB] border border-slate-200/70 text-xs">
                             <div class="flex items-center justify-between gap-2">
                                 <p class="font-bold text-slate-900 truncate">{{ $cert->student?->user?->name ?? '-' }}</p>
                                 <x-badge :variant="$cert->predicate === 'Sangat Kompeten' ? 'success' : 'lime'" size="xs" :dot="false">{{ $cert->predicate }}</x-badge>

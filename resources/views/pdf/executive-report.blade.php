@@ -11,7 +11,7 @@
     </style>
 </head>
 <body>
-    <h2>Laporan Eksekutif Akademik — {{ $school->name }}</h2>
+    <h2>Laporan Eksekutif Akademik: {{ $school->name }}</h2>
     <p>NPSN: {{ $school->npsn }} | Total Siswa Aktif: {{ $totalStudents }} | Rata-rata Nilai Akademik: {{ $avgScore }} | Tugas Dikumpulkan: {{ $submissionsCount ?? 0 }} | Ujian CBT Selesai: {{ $cbtCount ?? 0 }}</p>
     <table>
         <thead><tr><th>Kode</th><th>Jurusan</th><th>Durasi Program</th><th>Jumlah Kelas</th><th>Jumlah Siswa</th></tr></thead>

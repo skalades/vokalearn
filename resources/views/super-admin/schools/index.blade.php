@@ -1,4 +1,4 @@
-<x-app-layout title="Manajemen Tenant Sekolah — Super Admin">
+<x-app-layout title="Manajemen Tenant Sekolah | Super Admin">
     <x-page-header title="Tenant Sekolah SMK" subtitle="Registrasi sekolah baru, atur kuota siswa/storage, dan kontrol status aktif.">
         <x-button variant="lime" onclick="document.getElementById('modal-add-school').classList.remove('hidden')">+ Tambah Sekolah</x-button>
     </x-page-header>

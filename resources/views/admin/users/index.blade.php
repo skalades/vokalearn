@@ -1,4 +1,4 @@
-<x-app-layout title="Pengguna, Import Excel/CSV & Dapodik — Admin Sekolah">
+<x-app-layout title="Pengguna, Import Excel/CSV & Dapodik | Admin Sekolah">
     <x-page-header title="Manajemen Pengguna, Import & e-Rapor" subtitle="Kelola akun Guru, Siswa, Orang Tua, Import Excel/CSV kompatibel Dapodik, dan Ekspor format e-Rapor SMK.">
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('admin.users.erapor.export', ['format' => 'xlsx']) }}" class="px-4 py-2 rounded-xl bg-[#FBBF24] text-[#0B2D5C] text-xs font-extrabold">
@@ -112,6 +112,30 @@
                             button-variant="secondary"
                         />
                         <x-button type="submit" variant="secondary" size="sm" class="w-full">Import Guru</x-button>
+                    </form>
+                </div>
+
+                <hr class="border-slate-200">
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-bold text-[#0B2D5C]">3. Import Nilai Mapel &amp; Ekskul (.xlsx)</span>
+                        <a href="{{ route('admin.users.raport-leger.backup') }}" class="text-[11px] font-bold text-[#0B2D5C] underline">Backup Leger</a>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mb-2">
+                        Mendukung banyak berkas <code>Daftar Nilai Capaian Hasil Belajar</code> &amp; <code>Nilai Ekstrakurikuler</code> sekaligus.
+                    </p>
+                    <form action="{{ route('admin.users.subject-grades.import') }}" method="POST" enctype="multipart/form-data" class="space-y-2">
+                        @csrf
+                        <x-file-picker
+                            id="admin-import-subject-grades-files"
+                            name="grade_files[]"
+                            accept=".xlsx,.xls"
+                            :multiple="true"
+                            button-text="Pilih Berkas Nilai"
+                            empty-text="Belum ada berkas dipilih"
+                        />
+                        <x-button type="submit" variant="primary" size="sm" class="w-full">Impor Nilai &amp; Sinkron Rapor</x-button>
                     </form>
                 </div>
             </div>

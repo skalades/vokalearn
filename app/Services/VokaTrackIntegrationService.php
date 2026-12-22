@@ -207,11 +207,11 @@ class VokaTrackIntegrationService
         }
 
         $user = User::with('school')->where('email', $data['email'])->where('is_active', true)->first();
-        if (! $user) {
+        if (! $user || $user->isSuperAdmin() || ! $user->school || ! $user->school->is_active) {
             return null;
         }
 
-        if (! empty($data['npsn']) && $user->school && $user->school->npsn !== $data['npsn']) {
+        if (empty($data['npsn']) || $user->school->npsn !== $data['npsn']) {
             return null;
         }
 

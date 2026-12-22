@@ -1,4 +1,4 @@
-<x-app-layout title="Bank Soal Terstruktur — Guru">
+<x-app-layout title="Bank Soal Terstruktur | Guru">
     <x-page-header title="Bank Soal & Pengaturan Token CBT" subtitle="Kelola soal terstruktur (PG, PG Kompleks, Benar/Salah, Isian, Esai) untuk mata pelajaran yang Anda ampu serta atur Token Ujian CBT." />
 
     @if(session('import_errors'))
@@ -125,7 +125,7 @@
                         <select name="learning_objective_id" class="rounded-xl border border-slate-300 px-2.5 py-2">
                             <option value="">-- Kaitkan CP/TP --</option>
                             @foreach($objectives as $obj)
-                                <option value="{{ $obj->id }}">{{ $obj->code }} — {{ Str::limit($obj->title, 20) }}</option>
+                                <option value="{{ $obj->id }}">{{ $obj->code }}: {{ Str::limit($obj->title, 20) }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -225,7 +225,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($questions as $q)
-                            <tr class="hover:bg-[#F8FAF6] transition-colors">
+                            <tr class="hover:bg-[#F3F6FB] transition-colors">
                                 <td class="px-4 py-3">
                                     <p class="font-bold text-slate-900">{{ $q->subject->name }}</p>
                                     <span class="text-[10px] uppercase font-mono text-slate-500">{{ $q->question_type }} &bull; Kls {{ $q->grade_level }}</span>

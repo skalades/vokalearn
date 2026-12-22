@@ -2,7 +2,7 @@
     $allIds = $exams->map(fn ($row) => (int) $row['exam']->id)->values()->all();
 @endphp
 
-<x-app-layout title="Panel Panitia Ujian ASAS — Admin Sekolah">
+<x-app-layout title="Panel Panitia Ujian ASAS | Admin Sekolah">
     <x-page-header
         title="Panel Panitia Ujian ASAS & ASTS"
         subtitle="Pantau jadwal, kesiapan paket soal, peserta aktif, status buka/tutup, dan pengelolaan token seluruh ujian lintas jurusan & rombel."
@@ -71,7 +71,7 @@
                 <select name="major_id" class="rounded-xl border border-slate-300 bg-white px-3 py-2">
                     <option value="">Semua Jurusan</option>
                     @foreach($majors as $major)
-                        <option value="{{ $major->id }}" @selected((int) $filters['major_id'] === (int) $major->id)>{{ $major->code }} — {{ $major->name }}</option>
+                        <option value="{{ $major->id }}" @selected((int) $filters['major_id'] === (int) $major->id)>{{ $major->code }}: {{ $major->name }}</option>
                     @endforeach
                 </select>
 
@@ -160,7 +160,7 @@
                                 $class = $cc?->schoolClass;
                                 $major = $class?->major;
                             @endphp
-                            <tr class="hover:bg-[#F8FAF6] transition-colors align-top">
+                            <tr class="hover:bg-[#F3F6FB] transition-colors align-top">
                                 <td class="px-3 py-3">
                                     <input type="checkbox"
                                            :checked="isSelected({{ (int) $exam->id }})"
@@ -245,7 +245,7 @@
                                             </x-button>
                                         </form>
                                         <a href="{{ route('admin.exams.monitor', $exam) }}"
-                                           class="px-2.5 py-1 rounded-lg bg-[#EBF2FA] border border-[#B9D3EE] text-[#0B2D5C] font-extrabold text-[11px] hover:bg-[#e1efc5]">
+                                           class="px-2.5 py-1 rounded-lg bg-[#EBF2FA] border border-[#B9D3EE] text-[#0B2D5C] font-extrabold text-[11px] hover:bg-[#D7E6F5]">
                                             Pantau
                                         </a>
                                         <a href="{{ route('admin.exams.export', ['exam' => $exam, 'format' => 'xlsx']) }}"

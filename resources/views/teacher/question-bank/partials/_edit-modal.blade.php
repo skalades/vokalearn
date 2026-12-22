@@ -49,7 +49,7 @@
                         <select name="learning_objective_id" x-model="editForm.learning_objective_id" class="w-full rounded-xl border border-slate-300 px-2.5 py-2">
                             <option value="">-- Kaitkan CP/TP --</option>
                             @foreach($objectives as $obj)
-                                <option value="{{ $obj->id }}">{{ $obj->code }} — {{ Str::limit($obj->title, 20) }}</option>
+                                <option value="{{ $obj->id }}">{{ $obj->code }}: {{ Str::limit($obj->title, 20) }}</option>
                             @endforeach
                         </select>
                     </div>

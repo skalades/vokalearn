@@ -22,6 +22,17 @@ class AuditLog extends Model
         'created_at',
     ];
 
+    protected static function booted(): void
+    {
+        static::updating(function () {
+            throw new \LogicException('Catatan audit bersifat permanen (immutable) dan tidak dapat diubah.');
+        });
+
+        static::deleting(function () {
+            throw new \LogicException('Catatan audit bersifat permanen (immutable) dan tidak dapat dihapus.');
+        });
+    }
+
     protected function casts(): array
     {
         return [

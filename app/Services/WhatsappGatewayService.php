@@ -46,7 +46,7 @@ class WhatsappGatewayService
         return $log;
     }
 
-    public function dispatchNow(WhatsappLog $log): void
+    public function dispatchNow(WhatsappLog $log, bool $throwOnFailure = false): void
     {
         $provider = config('vokalearn.whatsapp.provider', 'log');
 
@@ -66,12 +66,20 @@ class WhatsappGatewayService
                     'sent_at' => $response->successful() ? now() : null,
                 ]);
 
+                if (! $response->successful() && $throwOnFailure) {
+                    throw new \RuntimeException('WhatsApp gateway returned HTTP '.$response->status());
+                }
+
                 return;
             } catch (\Throwable $e) {
                 $log->update([
                     'status' => 'failed',
                     'provider_response' => $e->getMessage(),
                 ]);
+
+                if ($throwOnFailure) {
+                    throw $e;
+                }
 
                 return;
             }

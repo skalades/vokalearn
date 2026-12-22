@@ -32,13 +32,17 @@
                 sessionStorage.setItem(storageKey, String(val));
             });
 
+            const deadlineMs = Date.now() + (Math.max(0, this.seconds) * 1000);
             this._timer = setInterval(() => {
-                if (this.seconds > 0) {
-                    this.seconds--;
-                } else {
+                const remaining = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
+                this.seconds = remaining;
+                if (remaining <= 0) {
                     clearInterval(this._timer);
                     this.isAutoSubmitting = true;
-                    $wire.submitExam();
+                    if (document.activeElement instanceof HTMLElement) {
+                        document.activeElement.blur();
+                    }
+                    setTimeout(() => $wire.submitExam(), 80);
                 }
             }, 1000);
 

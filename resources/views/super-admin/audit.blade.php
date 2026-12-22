@@ -1,4 +1,4 @@
-<x-app-layout title="Audit Log Platform — VokaLearn">
+<x-app-layout title="Audit Log Platform | VokaLearn">
     <x-page-header title="Immutable Audit Trail" subtitle="Rekaman seluruh aksi sensitif (kunci nilai, izin gerbang, impersonasi, promosi kelas)." />
 
     <x-card :noPadding="true">

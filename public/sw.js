@@ -1,7 +1,13 @@
-const CACHE_NAME = 'vokalearn-static-v3';
+const CACHE_NAME = 'vokalearn-static-v4';
 const OFFLINE_URL = '/offline.html';
-const SHELL_URLS = [OFFLINE_URL, '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
-const STATIC_PREFIXES = ['/build/', '/icons/', '/manifest.webmanifest', OFFLINE_URL];
+const SHELL_URLS = [
+    OFFLINE_URL,
+    '/manifest.webmanifest',
+    '/icons/icon.svg',
+    '/icons/icon-192.png',
+    '/images/vokalearn-logo.png',
+];
+const STATIC_PREFIXES = ['/build/', '/icons/', '/images/', '/manifest.webmanifest', OFFLINE_URL];
 
 function isStaticAsset(urlString) {
     try {
@@ -15,9 +21,20 @@ function isStaticAsset(urlString) {
     }
 }
 
+function isImmutableBuildAsset(urlString) {
+    try {
+        const url = new URL(urlString);
+        return url.origin === self.location.origin && url.pathname.startsWith('/build/assets/');
+    } catch {
+        return false;
+    }
+}
+
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_URLS)).catch(() => {})
+        caches.open(CACHE_NAME).then((cache) =>
+            Promise.allSettled(SHELL_URLS.map((url) => cache.add(url)))
+        )
     );
     self.skipWaiting();
 });
@@ -44,6 +61,25 @@ self.addEventListener('fetch', (event) => {
 
     // Never cache authenticated API/HTML responses; only cache static assets.
     if (!isStaticAsset(event.request.url)) {
+        return;
+    }
+
+    // Content-hashed Vite build assets are immutable: serve cache-first.
+    if (isImmutableBuildAsset(event.request.url)) {
+        event.respondWith(
+            caches.match(event.request).then((cached) => {
+                if (cached) {
+                    return cached;
+                }
+                return fetch(event.request).then((response) => {
+                    if (response && response.status === 200) {
+                        const copy = response.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                    }
+                    return response;
+                });
+            })
+        );
         return;
     }
 

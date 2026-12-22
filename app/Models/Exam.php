@@ -30,6 +30,10 @@ class Exam extends Model
         'is_published',
     ];
 
+    protected $hidden = [
+        'token',
+    ];
+
     protected function casts(): array
     {
         return [

@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\Student;
+use App\Models\User;
 use App\Services\ImpersonationService;
 use App\Services\VokaTrackIntegrationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -29,7 +32,9 @@ class AuthController extends Controller
     public function login(LoginRequest $request): RedirectResponse
     {
         $credentials = $request->validated();
-        $throttleKey = 'login:'.Str::lower($credentials['email']).'|'.$request->ip();
+        $identifier = trim((string) $credentials['email']);
+        $password = (string) $credentials['password'];
+        $throttleKey = 'login:'.Str::lower($identifier).'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
@@ -39,17 +44,18 @@ class AuthController extends Controller
             ])->onlyInput('email');
         }
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        $user = $this->authenticateByIdentifier($identifier, $password, $request->boolean('remember'));
+
+        if (! $user) {
             RateLimiter::hit($throttleKey, 60);
 
             return back()->withErrors([
-                'email' => 'Email atau kata sandi tidak sesuai. Periksa kembali lalu coba lagi.',
+                'email' => 'NIS/NISN, email, atau kata sandi tidak sesuai. Periksa kembali lalu coba lagi.',
             ])->onlyInput('email');
         }
 
         RateLimiter::clear($throttleKey);
 
-        $user = Auth::user();
         if (! $user->is_active) {
             Auth::logout();
 
@@ -69,6 +75,43 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route($user->dashboardRouteName());
+    }
+
+    /**
+     * Authenticate using email (all roles) or NIS/NISN (students).
+     */
+    private function authenticateByIdentifier(string $identifier, string $password, bool $remember): ?User
+    {
+        if (str_contains($identifier, '@')) {
+            $matched = Auth::attempt([
+                'email' => Str::lower($identifier),
+                'password' => $password,
+            ], $remember);
+
+            return $matched ? Auth::user() : null;
+        }
+
+        $candidates = Student::withoutGlobalScopes()
+            ->with(['user.school'])
+            ->where(function ($q) use ($identifier) {
+                $q->where('nisn', $identifier)
+                    ->orWhere('nis', $identifier);
+            })
+            ->limit(10)
+            ->get();
+
+        foreach ($candidates as $student) {
+            $user = $student->user;
+            if (! $user || ! Hash::check($password, $user->password)) {
+                continue;
+            }
+
+            Auth::login($user, $remember);
+
+            return $user;
+        }
+
+        return null;
     }
 
     public function logout(Request $request): RedirectResponse
@@ -95,7 +138,7 @@ class AuthController extends Controller
         $token = (string) $request->input('token', '');
         $user = $vokaTrack->consumeSsoToken($token);
 
-        if (! $user || (! $user->isSuperAdmin() && (! $user->school || ! $user->school->is_active))) {
+        if (! $user || ! $user->is_active || (! $user->isSuperAdmin() && (! $user->school || ! $user->school->is_active))) {
             return redirect()->route('login')->withErrors([
                 'email' => 'Token SSO VokaTrack tidak valid atau sudah kedaluwarsa.',
             ]);
@@ -109,6 +152,10 @@ class AuthController extends Controller
 
     public function launchVokaTrackSso(Request $request, VokaTrackIntegrationService $vokaTrack): RedirectResponse
     {
+        if ($request->user()?->isSuperAdmin()) {
+            abort(403, 'Akun Super Admin tidak diizinkan membuka sesi SSO sekolah.');
+        }
+
         $apiUrl = rtrim((string) config('vokalearn.vokatrack.api_url'), '/');
         if ($apiUrl === '' || (string) config('vokalearn.vokatrack.sso_secret', '') === '') {
             return back()->with('error', 'Integrasi SSO VokaTrack belum dikonfigurasi pada server.');

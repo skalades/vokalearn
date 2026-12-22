@@ -50,6 +50,11 @@ class SchoolClass extends Model
         return $this->hasMany(CourseClass::class, 'class_id');
     }
 
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(StudentEnrollment::class, 'class_id');
+    }
+
     public function getRomanGradeAttribute(): string
     {
         return match ((int) $this->grade_level) {

@@ -17,6 +17,10 @@ class ReportCard extends Model
         'student_id',
         'class_id',
         'homeroom_teacher_id',
+        'headmaster_title',
+        'headmaster_name',
+        'headmaster_nip',
+        'headmaster_signature_path',
         'phase',
         'sick_days',
         'permission_days',
@@ -26,6 +30,8 @@ class ReportCard extends Model
         'pkl_summary',
         'homeroom_notes',
         'promotion_decision',
+        'issued_place',
+        'issued_date',
         'verification_token',
         'published_at',
         'pdf_path',
@@ -40,6 +46,7 @@ class ReportCard extends Model
             'extracurriculars' => 'array',
             'achievements' => 'array',
             'pkl_summary' => 'array',
+            'issued_date' => 'date',
             'published_at' => 'datetime',
         ];
     }

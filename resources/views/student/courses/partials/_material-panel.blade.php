@@ -10,7 +10,7 @@
      x-transition:enter="transition ease-out duration-200"
      x-transition:enter-start="opacity-0 translate-y-1.5"
      x-transition:enter-end="opacity-100 translate-y-0"
-     class="rounded-2xl {{ $done ? 'bg-emerald-50/50 border-emerald-700/35' : 'bg-[#F8FAF6] border-slate-300/80' }} border p-4 sm:p-5 space-y-3.5 text-sm">
+     class="rounded-2xl {{ $done ? 'bg-emerald-50/50 border-emerald-700/35' : 'bg-[#F3F6FB] border-slate-300/80' }} border p-4 sm:p-5 space-y-3.5 text-sm">
     <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200">
         <div class="flex items-start gap-3 min-w-0">
             <span class="w-8 h-8 rounded-xl {{ $done ? 'bg-emerald-700 text-white' : 'bg-[#0B2D5C] text-[#FBBF24]' }} flex items-center justify-center shrink-0 mt-0.5">

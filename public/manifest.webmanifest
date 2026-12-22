@@ -1,7 +1,7 @@
 {
   "name": "VokaLearn | LMS SMK Terpadu",
   "short_name": "VokaLearn",
-  "start_url": "/siswa/beranda",
+  "start_url": "/login",
   "display": "standalone",
   "background_color": "#F3F6FB",
   "theme_color": "#0B2D5C",

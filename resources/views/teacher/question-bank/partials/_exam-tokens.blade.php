@@ -36,7 +36,7 @@
                             <x-button type="submit" size="xs" variant="danger-outline">{{ $ex->is_published ? 'Tutup' : 'Buka' }}</x-button>
                         </form>
                         <div class="flex items-center gap-3 ml-auto">
-                            <a href="{{ route('teacher.exams.monitor', $ex) }}" class="text-[11px] font-extrabold text-[#0B2D5C] bg-[#EBF2FA] border border-[#B9D3EE] px-2.5 py-1 rounded-lg hover:bg-[#e2efc9]">
+                            <a href="{{ route('teacher.exams.monitor', $ex) }}" class="text-[11px] font-extrabold text-[#0B2D5C] bg-[#EBF2FA] border border-[#B9D3EE] px-2.5 py-1 rounded-lg hover:bg-[#D7E6F5]">
                                 Monitoring
                             </a>
                             <a href="{{ route('teacher.courses.show', $ex->course_class_id) }}" class="text-[11px] font-bold text-[#0B2D5C] hover:underline">

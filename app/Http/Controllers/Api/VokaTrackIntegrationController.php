@@ -93,13 +93,29 @@ class VokaTrackIntegrationController extends Controller
 
         $student->update(['pkl_result_summary' => $pklSummary]);
 
+        $student->loadMissing('school');
+        $activeYearId = $student->school?->activeAcademicYear()?->id;
+
         $reportCard = ReportCard::withoutGlobalScopes()
+            ->where('school_id', $student->school_id)
             ->where('student_id', $student->id)
+            ->when($activeYearId, fn ($q) => $q->where('academic_year_id', $activeYearId))
             ->latest('id')
             ->first();
 
+        if (! $reportCard && $activeYearId) {
+            $reportCard = ReportCard::withoutGlobalScopes()
+                ->where('school_id', $student->school_id)
+                ->where('student_id', $student->id)
+                ->latest('id')
+                ->first();
+        }
+
         if ($reportCard) {
-            $reportCard->update(['pkl_summary' => $pklSummary]);
+            $reportCard->update([
+                'pkl_summary' => $pklSummary,
+                'pdf_path' => null,
+            ]);
         }
 
         return response()->json([

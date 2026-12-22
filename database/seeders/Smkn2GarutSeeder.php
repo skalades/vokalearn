@@ -51,11 +51,11 @@ class Smkn2GarutSeeder extends Seeder
             ['npsn' => self::SCHOOL_NPSN],
             [
                 'name' => 'SMK Negeri 2 Garut',
-                'address' => 'Jl. Mayor Suherman No. 90, Tarogong Kaler, Kab. Garut, Jawa Barat 44151',
+                'address' => 'Jl. Suherman No. 90 Garut',
                 'phone' => '0262-233141',
                 'email' => 'info@smkn2garut.sch.id',
-                'headmaster_name' => 'Drs. H. Dadang Suryana, M.Pd.',
-                'headmaster_nip' => '196805121994031005',
+                'headmaster_name' => 'Nur Al Purkon, S.Pd., M.Si.',
+                'headmaster_nip' => '197010091997021002',
                 'timezone' => 'Asia/Jakarta',
                 'latitude' => -7.2044620,
                 'longitude' => 107.8887110,
@@ -88,7 +88,7 @@ class Smkn2GarutSeeder extends Seeder
         ]);
         User::updateOrCreate(['email' => 'kepsek@smkn2garut.vokalearn.id'], [
             'school_id' => $school->id,
-            'name' => 'Drs. H. Dadang Suryana, M.Pd.',
+            'name' => 'Nur Al Purkon, S.Pd., M.Si.',
             'password' => $password,
             'role' => 'kepala-sekolah',
             'phone_wa' => '628120000002',

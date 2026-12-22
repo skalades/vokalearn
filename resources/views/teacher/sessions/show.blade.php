@@ -1,4 +1,4 @@
-<x-app-layout title="Verifikasi Presensi Lapis 2 — Guru Mapel">
+<x-app-layout title="Verifikasi Presensi Lapis 2 | Guru Mapel">
     <x-page-header :title="'Verifikasi Kehadiran Sesi: ' . $session->courseClass->subject->name"
                    :subtitle="$session->courseClass->schoolClass->name . ' | ' . $session->session_date->format('d M Y') . ' | Token QR Dinamis: ' . $session->qr_token" />
 

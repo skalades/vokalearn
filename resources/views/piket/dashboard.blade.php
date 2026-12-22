@@ -4,7 +4,7 @@
     $totalPointsRecorded = $disciplineRecords->sum('points');
 @endphp
 
-<x-app-layout title="Guru Piket & BK — VokaLearn">
+<x-app-layout title="Guru Piket & BK | VokaLearn">
     <x-page-header
         title="Portal Guru Piket & Bimbingan Konseling (BK)"
         subtitle="Penerbitan surat izin keluar/pulang awal yang tersinkron ke presensi Lapis 2, pencatatan poin kedisiplinan, dan surat panggilan orang tua."
@@ -23,7 +23,7 @@
                 @csrf
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Pilih Siswa</label>
-                    <select name="student_id" required class="w-full rounded-xl border border-slate-200 bg-[#F8FAF6] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2.5">
+                    <select name="student_id" required class="w-full rounded-xl border border-slate-200 bg-[#F3F6FB] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2.5">
                         @foreach($students as $st)
                             <option value="{{ $st->id }}">{{ $st->user->name }} ({{ $st->currentClass?->name ?? '-' }})</option>
                         @endforeach
@@ -32,23 +32,23 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Jenis Izin</label>
-                        <select name="type" class="w-full rounded-xl border border-slate-200 bg-[#F8FAF6] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-2.5 py-2">
+                        <select name="type" class="w-full rounded-xl border border-slate-200 bg-[#F3F6FB] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-2.5 py-2">
                             <option value="izin_keluar">Izin Keluar Sementara</option>
                             <option value="pulang_awal">Pulang Awal</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Jam Keluar</label>
-                        <input type="time" name="leave_time" value="{{ now()->format('H:i') }}" required class="w-full rounded-xl border border-slate-200 bg-[#F8FAF6] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-2.5 py-2">
+                        <input type="time" name="leave_time" value="{{ now()->format('H:i') }}" required class="w-full rounded-xl border border-slate-200 bg-[#F3F6FB] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-2.5 py-2">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Estimasi Kembali</label>
-                        <input type="time" name="return_time" class="w-full rounded-xl border border-slate-200 bg-[#F8FAF6] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-2.5 py-2">
+                        <input type="time" name="return_time" class="w-full rounded-xl border border-slate-200 bg-[#F3F6FB] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-2.5 py-2">
                     </div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Alasan Izin</label>
-                    <textarea name="reason" rows="2" placeholder="Contoh: Tugas lomba LKS, keperluan keluarga mendesak..." required class="w-full rounded-xl border border-slate-200 bg-[#F8FAF6] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2"></textarea>
+                    <textarea name="reason" rows="2" placeholder="Contoh: Tugas lomba LKS, keperluan keluarga mendesak..." required class="w-full rounded-xl border border-slate-200 bg-[#F3F6FB] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2"></textarea>
                 </div>
                 <x-button type="submit" variant="primary" class="w-full">Terbitkan Gate Pass</x-button>
             </form>
@@ -59,7 +59,7 @@
                 @csrf
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Pilih Siswa</label>
-                    <select name="student_id" required class="w-full rounded-xl border border-slate-200 bg-[#F8FAF6] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2.5">
+                    <select name="student_id" required class="w-full rounded-xl border border-slate-200 bg-[#F3F6FB] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2.5">
                         @foreach($students as $st)
                             <option value="{{ $st->id }}">{{ $st->user->name }} ({{ $st->currentClass?->name ?? '-' }})</option>
                         @endforeach
@@ -68,7 +68,7 @@
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Kategori</label>
-                        <select name="category" class="w-full rounded-xl border border-slate-200 bg-[#F8FAF6] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-2.5 py-2">
+                        <select name="category" class="w-full rounded-xl border border-slate-200 bg-[#F3F6FB] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-2.5 py-2">
                             <option value="terlambat">Terlambat</option>
                             <option value="bolos_mapel">Bolos Mapel</option>
                             <option value="lainnya">Pelanggaran Tata Tertib</option>
@@ -76,16 +76,16 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Bobot Poin</label>
-                        <input type="number" name="points" value="10" min="1" max="100" required class="w-full rounded-xl border border-slate-200 bg-[#F8FAF6] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2" placeholder="Poin">
+                        <input type="number" name="points" value="10" min="1" max="100" required class="w-full rounded-xl border border-slate-200 bg-[#F3F6FB] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2" placeholder="Poin">
                     </div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Kronologi Pelanggaran</label>
-                    <input type="text" name="notes" placeholder="Uraian singkat kejadian..." required class="w-full rounded-xl border border-slate-200 bg-[#F8FAF6] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2">
+                    <input type="text" name="notes" placeholder="Uraian singkat kejadian..." required class="w-full rounded-xl border border-slate-200 bg-[#F3F6FB] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Tindakan Pembinaan BK (Opsional)</label>
-                    <input type="text" name="counseling_action" placeholder="Contoh: Konseling individu, surat pernyataan..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAF6] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2">
+                    <input type="text" name="counseling_action" placeholder="Contoh: Konseling individu, surat pernyataan..." class="w-full rounded-xl border border-slate-200 bg-[#F3F6FB] focus:bg-white focus:border-[#0B2D5C] focus:ring-0 px-3 py-2">
                 </div>
                 <x-button type="submit" variant="danger" class="w-full">Simpan Catatan BK</x-button>
             </form>
@@ -99,7 +99,7 @@
             </x-slot:headerActions>
             <div class="space-y-2.5 text-xs">
                 @forelse($gatePasses as $gp)
-                    <div class="p-3.5 rounded-xl bg-[#F8FAF6] border border-slate-200/70 flex items-center justify-between gap-3"
+                    <div class="p-3.5 rounded-xl bg-[#F3F6FB] border border-slate-200/70 flex items-center justify-between gap-3"
                          data-search="{{ strtolower($gp->student->user->name . ' ' . $gp->pass_code) }}"
                          x-show="historyQuery === '' || $el.dataset.search.includes(historyQuery.toLowerCase())">
                         <div class="min-w-0">
@@ -120,7 +120,7 @@
         <x-card title="Akumulasi Poin Kedisiplinan & Surat Panggilan" subtitle="Cetak surat panggilan orang tua dalam 1 klik">
             <div class="space-y-2.5 text-xs">
                 @forelse($disciplineRecords as $dr)
-                    <div class="p-3.5 rounded-xl bg-[#F8FAF6] border border-slate-200/70 flex items-center justify-between gap-3"
+                    <div class="p-3.5 rounded-xl bg-[#F3F6FB] border border-slate-200/70 flex items-center justify-between gap-3"
                          data-search="{{ strtolower($dr->student->user->name . ' ' . $dr->notes) }}"
                          x-show="historyQuery === '' || $el.dataset.search.includes(historyQuery.toLowerCase())">
                         <div class="min-w-0">

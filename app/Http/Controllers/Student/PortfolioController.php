@@ -10,9 +10,12 @@ use App\Models\CourseClass;
 use App\Models\P5Assessment;
 use App\Models\ReportCard;
 use App\Models\StudentEnrollment;
+use App\Models\StudentRevisionRequest;
 use App\Models\SubjectFinalGrade;
 use App\Services\CertificateService;
 use App\Services\ReportCardService;
+use App\Services\StudentAcademicHistoryService;
+use App\Services\StudentRevisionService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,9 +23,9 @@ use Illuminate\View\View;
 
 class PortfolioController extends Controller
 {
-    public function index(): View
+    public function index(StudentAcademicHistoryService $historyService): View
     {
-        $student = auth()->user()->student()->with(['user', 'major', 'currentClass'])->firstOrFail();
+        $student = auth()->user()->student()->with(['user', 'major', 'currentClass.homeroomTeacher.user'])->firstOrFail();
 
         $portfolios = AssignmentSubmission::with('assignment.module.courseClass.subject')
             ->where('student_id', $student->id)
@@ -43,6 +46,7 @@ class PortfolioController extends Controller
 
         $pklReport = ReportCard::where('student_id', $student->id)
             ->whereNotNull('pkl_summary')
+            ->released()
             ->latest('id')
             ->first();
 
@@ -61,6 +65,7 @@ class PortfolioController extends Controller
         }
 
         $finalGradesMap = SubjectFinalGrade::where('student_id', $student->id)
+            ->where('status', 'locked')
             ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
             ->get()
             ->keyBy('course_class_id');
@@ -77,6 +82,24 @@ class PortfolioController extends Controller
             ->when($activeYear, fn ($q) => $q->whereHas('project', fn ($p) => $p->where('academic_year_id', $activeYear->id)))
             ->get();
 
+        $history = $historyService->buildStudentHistory($student, true);
+        $biodataFields = StudentRevisionService::BIODATA_FIELDS;
+        $revisionService = app(StudentRevisionService::class);
+        $biodataCurrentValues = [];
+        foreach (array_keys($biodataFields) as $fieldKey) {
+            $biodataCurrentValues[$fieldKey] = $revisionService->getCurrentBiodataValue($student, $fieldKey) ?? '';
+        }
+
+        $revisions = StudentRevisionRequest::with([
+            'academicYear',
+            'schoolClass',
+            'subjectFinalGrade.courseClass.subject',
+            'reviewer',
+        ])
+            ->where('student_id', $student->id)
+            ->latest('id')
+            ->get();
+
         return view('student.portfolio', compact(
             'student',
             'activeYear',
@@ -88,7 +111,11 @@ class PortfolioController extends Controller
             'certificates',
             'reportCards',
             'pklReport',
-            'enrollments'
+            'enrollments',
+            'history',
+            'biodataFields',
+            'biodataCurrentValues',
+            'revisions'
         ));
     }
 
@@ -135,6 +162,10 @@ class PortfolioController extends Controller
         $student = auth()->user()->student;
         if (! $student || (int) $submission->student_id !== (int) $student->id) {
             abort(403);
+        }
+
+        if ($student->isAlumni()) {
+            return back()->with('error', 'Mode Alumni bersifat read-only.');
         }
 
         if ($submission->final_score === null) {

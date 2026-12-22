@@ -34,7 +34,7 @@ class DashboardController extends Controller
 
             $allAssignments = $courseIds->isNotEmpty()
                 ? Assignment::with('module.courseClass.subject')
-                    ->whereHas('module', fn ($q) => $q->whereIn('course_class_id', $courseIds))
+                    ->whereHas('module', fn ($q) => $q->whereIn('course_class_id', $courseIds)->where('is_published', true))
                     ->where('is_remedial', false)
                     ->orderBy('due_at')
                     ->get()
@@ -52,7 +52,10 @@ class DashboardController extends Controller
             return [
                 'student' => $student,
                 'recent_attendances' => SchoolAttendance::where('student_id', $student->id)->latest('attendance_date')->limit(7)->get(),
-                'grades' => SubjectFinalGrade::with('courseClass.subject')->where('student_id', $student->id)->get(),
+                'grades' => SubjectFinalGrade::with('courseClass.subject')
+                    ->where('student_id', $student->id)
+                    ->where('status', 'locked')
+                    ->get(),
                 'discipline_points' => DisciplineRecord::where('student_id', $student->id)->sum('points'),
                 'submissions' => AssignmentSubmission::with('assignment')->where('student_id', $student->id)->latest('submitted_at')->limit(5)->get(),
                 'overdue_assignments' => $overdueAssignments,

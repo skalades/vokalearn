@@ -1,4 +1,4 @@
-<x-app-layout title="Master Akademik & Kurikulum — Admin Sekolah">
+<x-app-layout title="Master Akademik & Kurikulum | Admin Sekolah">
     <x-page-header title="Master Akademik & Kurikulum SMK" subtitle="Tahun ajaran, jurusan 3/4 tahun, kelas X-XIII, mapel umum/kejuruan, serta pemetaan CP/TP/KKTP." />
 
     <div class="grid lg:grid-cols-2 gap-6 mb-6">
@@ -98,7 +98,7 @@
                     <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <div>
-                                <span class="font-bold">{{ $m->code }} — {{ $m->name }}</span>
+                                <span class="font-bold">{{ $m->code }}: {{ $m->name }}</span>
                                 <p class="text-[11px] text-slate-500">Kajur: {{ $m->headTeacher?->user?->name ?? '-' }}</p>
                             </div>
                             <div class="flex items-center gap-1.5">
@@ -272,7 +272,7 @@
             <select name="parent_id" class="rounded-xl border border-slate-300 px-3 py-2">
                 <option value="">-- Induk CP (untuk TP) --</option>
                 @foreach($objectives->where('type', 'CP') as $cpOpt)
-                    <option value="{{ $cpOpt->id }}">{{ $cpOpt->code }} — {{ Str::limit($cpOpt->title, 28) }}</option>
+                    <option value="{{ $cpOpt->id }}">{{ $cpOpt->code }}: {{ Str::limit($cpOpt->title, 28) }}</option>
                 @endforeach
             </select>
             <input type="text" name="code" placeholder="Kode (TP-01)" required class="rounded-xl border border-slate-300 px-3 py-2">
@@ -318,7 +318,7 @@
                             <select name="parent_id" class="w-full rounded-lg border border-slate-300 px-2 py-1 bg-white">
                                 <option value="">-- Tanpa Induk CP --</option>
                                 @foreach($objectives->where('type', 'CP')->where('id', '!=', $obj->id) as $cpOpt)
-                                    <option value="{{ $cpOpt->id }}" @selected($obj->parent_id == $cpOpt->id)>{{ $cpOpt->code }} — {{ Str::limit($cpOpt->title, 28) }}</option>
+                                    <option value="{{ $cpOpt->id }}" @selected($obj->parent_id == $cpOpt->id)>{{ $cpOpt->code }}: {{ Str::limit($cpOpt->title, 28) }}</option>
                                 @endforeach
                             </select>
                             <input type="text" name="title" value="{{ $obj->title }}" required class="w-full rounded-lg border border-slate-300 px-2 py-1 bg-white">

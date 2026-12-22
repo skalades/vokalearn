@@ -13,6 +13,7 @@ use App\Models\LearningModule;
 use App\Models\LearningObjective;
 use App\Models\QuestionBank;
 use App\Models\RemedialRecord;
+use App\Models\ReportCard;
 use App\Models\Student;
 use App\Models\SubjectFinalGrade;
 use App\Services\AuditService;
@@ -136,9 +137,29 @@ class CourseClassController extends Controller
         return back()->with('success', 'Bab/Modul berhasil diperbarui.');
     }
 
-    public function destroyModule(LearningModule $module): RedirectResponse
+    public function destroyModule(LearningModule $module, SchoolStorageService $storage): RedirectResponse
     {
         $this->authorize('manage', $module->courseClass);
+
+        $hasGradedSubmissions = AssignmentSubmission::whereNotNull('final_score')
+            ->whereHas('assignment', fn ($q) => $q->where('module_id', $module->id))
+            ->exists();
+        $hasExamAttempts = $module->exams()->whereHas('attempts')->exists();
+
+        if ($hasGradedSubmissions || $hasExamAttempts) {
+            return back()->with('error', 'Bab/Modul sudah memiliki nilai tugas atau riwayat pengerjaan ujian siswa sehingga tidak dapat dihapus.');
+        }
+
+        $module->loadMissing(['materials', 'assignments.submissions']);
+        foreach ($module->materials as $material) {
+            $storage->deleteFile($material->file_path);
+        }
+        foreach ($module->assignments as $assignment) {
+            foreach ($assignment->submissions as $sub) {
+                $storage->deleteFile($sub->file_path);
+            }
+        }
+
         $module->delete();
 
         return back()->with('success', 'Bab/Modul berhasil dihapus.');
@@ -153,9 +174,18 @@ class CourseClassController extends Controller
         return back()->with('success', 'Sub-materi berhasil dihapus.');
     }
 
-    public function destroyAssignment(Assignment $assignment): RedirectResponse
+    public function destroyAssignment(Assignment $assignment, SchoolStorageService $storage): RedirectResponse
     {
         $this->authorize('manage', $assignment->module->courseClass);
+
+        if ($assignment->submissions()->whereNotNull('final_score')->exists()) {
+            return back()->with('error', 'Tugas sudah memiliki nilai siswa sehingga tidak dapat dihapus.');
+        }
+
+        foreach ($assignment->submissions()->whereNotNull('file_path')->get(['id', 'file_path']) as $sub) {
+            $storage->deleteFile($sub->file_path);
+        }
+
         $assignment->delete();
 
         return back()->with('success', 'Tugas berhasil dihapus.');
@@ -316,15 +346,38 @@ class CourseClassController extends Controller
             'portfolio_title' => ['nullable', 'string', 'max:180'],
         ]);
 
+        $assignment = $submission->assignment()->with('module.courseClass.subject')->first();
         $rubricScores = $data['rubric_scores'] ?? null;
         $finalScore = $data['final_score'] ?? null;
 
         if (is_array($rubricScores) && count($rubricScores) > 0) {
-            $finalScore = round(array_sum(array_map('floatval', $rubricScores)) / count($rubricScores), 2);
+            $schema = is_array($assignment->rubric_schema) ? $assignment->rubric_schema : [];
+            $weightMap = [];
+            foreach ($schema as $criterion) {
+                if (is_array($criterion)) {
+                    $key = (string) ($criterion['aspect'] ?? $criterion['criterion'] ?? '');
+                    if ($key !== '') {
+                        $weightMap[$key] = (float) ($criterion['weight'] ?? 0);
+                    }
+                }
+            }
+
+            $weightedSum = 0.0;
+            $appliedWeight = 0.0;
+            foreach ($rubricScores as $aspectKey => $rawVal) {
+                $w = $weightMap[(string) $aspectKey] ?? 0.0;
+                if ($w > 0) {
+                    $weightedSum += ((float) $rawVal) * $w;
+                    $appliedWeight += $w;
+                }
+            }
+
+            $finalScore = $appliedWeight > 0
+                ? round($weightedSum / $appliedWeight, 2)
+                : round(array_sum(array_map('floatval', $rubricScores)) / count($rubricScores), 2);
         }
 
         $finalScore = (float) ($finalScore ?? 0);
-        $assignment = $submission->assignment()->with('module.courseClass.subject')->first();
 
         if ($assignment->due_at && $submission->submitted_at && $submission->submitted_at->gt($assignment->due_at) && $assignment->late_penalty_percent > 0) {
             $finalScore = max(0, round($finalScore * (1 - ($assignment->late_penalty_percent / 100)), 2));
@@ -335,7 +388,7 @@ class CourseClassController extends Controller
             'final_score' => $finalScore,
             'teacher_feedback' => $data['teacher_feedback'] ?? null,
             'is_portfolio' => $request->boolean('is_portfolio'),
-            'portfolio_title' => $data['portfolio_title'] ?: $assignment->title,
+            'portfolio_title' => ($data['portfolio_title'] ?? null) ?: $assignment->title,
             'graded_at' => now(),
             'graded_by' => auth()->id(),
         ]);
@@ -483,13 +536,23 @@ class CourseClassController extends Controller
     public function updateWeights(Request $request, CourseClass $courseClass, AuditService $audit): RedirectResponse
     {
         $this->authorize('manage', $courseClass);
-        $data = $request->validate([
-            'formative' => ['required', 'integer', 'min:0', 'max:100'],
-            'summative' => ['required', 'integer', 'min:0', 'max:100'],
-            'pts' => ['required', 'integer', 'min:0', 'max:100'],
-            'pas' => ['required', 'integer', 'min:0', 'max:100'],
-            'attendance' => ['required', 'integer', 'min:0', 'max:100'],
-        ]);
+
+        if ($request->filled('preset')) {
+            $presetKey = (string) $request->input('preset');
+            $presetWeights = config("vokalearn.grading_weight_presets.{$presetKey}.weights");
+            if (! is_array($presetWeights)) {
+                return back()->with('error', 'Preset bobot penilaian tidak ditemukan.');
+            }
+            $data = $presetWeights;
+        } else {
+            $data = $request->validate([
+                'formative' => ['required', 'integer', 'min:0', 'max:100'],
+                'summative' => ['required', 'integer', 'min:0', 'max:100'],
+                'pts' => ['required', 'integer', 'min:0', 'max:100'],
+                'pas' => ['required', 'integer', 'min:0', 'max:100'],
+                'attendance' => ['required', 'integer', 'min:0', 'max:100'],
+            ]);
+        }
 
         $total = array_sum($data);
         if ($total !== 100) {
@@ -523,10 +586,21 @@ class CourseClassController extends Controller
             'status' => $finalGrade->status,
         ];
 
-        $finalGrade->update([
+        $updates = [
             'numeric_score' => $data['numeric_score'],
             'competency_description' => ! empty($data['competency_description']) ? $data['competency_description'] : $finalGrade->competency_description,
-        ]);
+        ];
+        if (! empty($data['competency_description'])) {
+            $updates['competency_strength'] = null;
+            $updates['competency_guidance'] = null;
+        }
+
+        $finalGrade->update($updates);
+
+        ReportCard::where('student_id', $finalGrade->student_id)
+            ->where('academic_year_id', $finalGrade->academic_year_id)
+            ->whereNotNull('pdf_path')
+            ->update(['pdf_path' => null]);
 
         $audit->record(
             action: 'grades.locked_overridden',

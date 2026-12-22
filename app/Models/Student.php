@@ -19,6 +19,20 @@ class Student extends Model
         'parent_user_id',
         'nis',
         'nisn',
+        'gender',
+        'birth_place',
+        'birth_date',
+        'religion',
+        'family_status',
+        'child_order',
+        'address',
+        'phone',
+        'origin_school',
+        'accepted_class_name',
+        'accepted_date',
+        'father_name',
+        'mother_name',
+        'parent_address',
         'entry_year',
         'status',
         'is_on_pkl',
@@ -27,12 +41,26 @@ class Student extends Model
         'pkl_ended_at',
         'pkl_result_summary',
         'parent_phone_wa',
+        'father_occupation',
+        'mother_occupation',
+        'guardian_name',
+        'guardian_address',
+        'guardian_phone',
+        'guardian_occupation',
+        'lck_register_number',
+        'face_descriptor',
+    ];
+
+    protected $hidden = [
         'face_descriptor',
     ];
 
     protected function casts(): array
     {
         return [
+            'birth_date' => 'date',
+            'child_order' => 'integer',
+            'accepted_date' => 'date',
             'entry_year' => 'integer',
             'is_on_pkl' => 'boolean',
             'pkl_started_at' => 'date',
@@ -105,6 +133,21 @@ class Student extends Model
     public function disciplineRecords(): HasMany
     {
         return $this->hasMany(DisciplineRecord::class);
+    }
+
+    public function revisionRequests(): HasMany
+    {
+        return $this->hasMany(StudentRevisionRequest::class);
+    }
+
+    public function reportCards(): HasMany
+    {
+        return $this->hasMany(ReportCard::class);
+    }
+
+    public function subjectFinalGrades(): HasMany
+    {
+        return $this->hasMany(SubjectFinalGrade::class);
     }
 
     public function isAlumni(): bool

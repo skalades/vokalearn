@@ -231,16 +231,20 @@ function updateFilePickerDisplay(input) {
     const label = wrapper.querySelector('[data-file-picker-label]');
     const meta = wrapper.querySelector('[data-file-picker-meta]');
     const emptyText = wrapper.dataset.emptyText || 'Belum ada berkas dipilih';
-    const file = input.files?.[0];
+    const files = Array.from(input.files || []);
+    const file = files[0];
 
     if (file) {
         if (label) {
-            label.textContent = file.name;
+            label.textContent = files.length > 1
+                ? `${files.length} berkas dipilih (${file.name}, ...)`
+                : file.name;
             label.classList.remove('text-slate-600');
             label.classList.add('text-[#0B2D5C]', 'font-bold');
         }
         if (meta) {
-            meta.textContent = formatFileSize(file.size);
+            const totalBytes = files.reduce((sum, item) => sum + (item.size || 0), 0);
+            meta.textContent = formatFileSize(totalBytes);
         }
     } else {
         if (label) {

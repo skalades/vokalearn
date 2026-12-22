@@ -47,9 +47,7 @@
 
 <span {{ $attributes->merge(['class' => "inline-flex items-center gap-1.5 rounded-lg border shadow-2xs transition-colors duration-150 whitespace-nowrap shrink-0 {$colorClasses} {$sizeClasses}"]) }}>
     @if($dot)
-        <span class="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
-            <span class="relative inline-flex rounded-full h-1.5 w-1.5 {{ $dotColors }}"></span>
-        </span>
+        <span class="inline-flex rounded-full h-1.5 w-1.5 shrink-0 {{ $dotColors }}" aria-hidden="true"></span>
     @endif
     <span>{{ $slot }}</span>
 </span>

@@ -32,6 +32,20 @@ class ScheduleConflictService
             ]);
         }
 
+        $expectedDayGroup = match ($dayOfWeek) {
+            5 => 'jumat',
+            6 => 'sabtu',
+            default => 'senin_kamis',
+        };
+        if (
+            $startSlot->day_group !== $expectedDayGroup
+            && LessonSlot::where('school_id', $courseClass->school_id)->where('day_group', $expectedDayGroup)->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'start_slot_id' => "Slot JP yang dipilih ({$startSlot->day_group}) tidak sesuai dengan kelompok hari jadwal ({$expectedDayGroup}).",
+            ]);
+        }
+
         if ($endSlot->slot_number < $startSlot->slot_number) {
             throw ValidationException::withMessages([
                 'end_slot_id' => 'Slot selesai tidak boleh lebih awal dari slot mulai.',

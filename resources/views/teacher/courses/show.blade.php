@@ -7,13 +7,13 @@
     $publishedExamsCount = $courseClass->exams->where('is_published', true)->count();
 @endphp
 
-<x-app-layout :title="$courseClass->subject->name . ' — ' . $courseClass->schoolClass->name">
-    <x-page-header :title="$courseClass->subject->name . ' — ' . $courseClass->schoolClass->name"
+<x-app-layout :title="$courseClass->subject->name . ' | ' . $courseClass->schoolClass->name">
+    <x-page-header :title="$courseClass->subject->name . ' (' . $courseClass->schoolClass->name . ')'"
                    :subtitle="'KKTP: ' . $courseClass->subject->kktp . ' | Guru: ' . $courseClass->teacher->user->name . ($courseClass->coTeacher ? ' & ' . $courseClass->coTeacher->user->name : '')">
         <form action="{{ route('teacher.courses.sessions.store', $courseClass) }}" method="POST" class="inline-flex gap-2">
             @csrf
             <input type="hidden" name="session_date" value="{{ now()->toDateString() }}">
-            <input type="hidden" name="topic" value="Pertemuan {{ $courseClass->sessions->count() + 1 }} — {{ $courseClass->subject->name }}">
+            <input type="hidden" name="topic" value="Pertemuan {{ $courseClass->sessions->count() + 1 }}: {{ $courseClass->subject->name }}">
             <x-button type="submit" variant="lime" size="sm">+ Buka Sesi Presensi Lapis 2 (QR)</x-button>
         </form>
     </x-page-header>
@@ -124,13 +124,13 @@
     </div>
 
     <!-- Modal Tambah Bab / Modul -->
-    <x-modal id="modal-add-module" title="Tambah Bab / Modul Belajar" :subtitle="$courseClass->subject->name . ' — ' . $courseClass->schoolClass->name">
+    <x-modal id="modal-add-module" title="Tambah Bab / Modul Belajar" :subtitle="$courseClass->subject->name . ' (' . $courseClass->schoolClass->name . ')'">
         <form action="{{ route('teacher.courses.modules.store', $courseClass) }}" method="POST" class="space-y-3 text-xs">
             @csrf
             <input type="hidden" name="order_index" value="{{ $courseClass->modules->count() + 1 }}">
             <div>
                 <label class="font-bold text-slate-700 block mb-1">Judul Bab / Modul</label>
-                <input type="text" name="title" placeholder="Contoh: Bab 1 — Dasar Pemetaan Topografi" required class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                <input type="text" name="title" placeholder="Contoh: Bab 1: Dasar Pemetaan Topografi" required class="w-full rounded-xl border border-slate-300 px-3 py-2">
             </div>
             <div>
                 <label class="font-bold text-slate-700 block mb-1">Kaitkan Tujuan Pembelajaran (TP)</label>

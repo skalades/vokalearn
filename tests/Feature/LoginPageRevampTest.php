@@ -16,7 +16,7 @@ class LoginPageRevampTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Masuk ke Portal')
-            ->assertSee('Email Sekolah')
+            ->assertSee('NIS / NISN atau Email Sekolah')
             ->assertSee('Kata Sandi')
             ->assertSee('Ingat sesi saya')
             ->assertSee('Kendala masuk?')
@@ -43,15 +43,15 @@ class LoginPageRevampTest extends TestCase
         $response = $this->from(route('login'))
             ->followingRedirects()
             ->post(route('login.post'), [
-                'email' => 'bukan-email',
+                'email' => 'bukan email!',
                 'password' => '',
             ]);
 
         $response->assertOk()
             ->assertSee('data-focus-on-load="true"', false)
-            ->assertSee('Format email tidak valid. Contoh: nama@sekolah.vokalearn.id.')
+            ->assertSee('Masukkan NIS/NISN siswa (tanpa spasi) atau alamat email sekolah yang valid.')
             ->assertSee('Masukkan kata sandi akun Anda.')
-            ->assertSee('value="bukan-email"', false);
+            ->assertSee('value="bukan email!"', false);
     }
 
     public function test_login_trims_email_whitespace_and_authenticates_valid_user(): void

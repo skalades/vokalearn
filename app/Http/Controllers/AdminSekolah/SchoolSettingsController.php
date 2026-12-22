@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Jobs\SyncVokaTrackMasterJob;
 use App\Models\AcademicHoliday;
 use App\Models\Announcement;
+use App\Models\ReportCard;
+use App\Models\School;
 use App\Models\SchoolSetting;
 use App\Models\Student;
 use App\Models\WhatsappLog;
@@ -56,6 +58,14 @@ class SchoolSettingsController extends Controller
             'school_days' => ['nullable', 'in:5,6'],
         ]);
 
+        if (
+            $request->boolean('face_recognition_enabled')
+            && app()->isProduction()
+            && trim((string) config('vokalearn.face_recognition.sidecar_url')) === ''
+        ) {
+            return back()->with('error', 'Pengenalan wajah AI belum dapat diaktifkan di produksi sebelum layanan FACE_RECOGNITION_SIDECAR_URL terkonfigurasi.');
+        }
+
         if ($request->hasFile('logo')) {
             $newLogo = $storage->storeFile($request->file('logo'), $school->id, 'branding', public: true);
             $storage->deleteFile($school->logo_path);
@@ -75,6 +85,10 @@ class SchoolSettingsController extends Controller
         $settingKeys = ['checkin_start', 'checkin_late', 'alfa_cutoff', 'checkout_start', 'checkout_end', 'school_days'];
         $school->update(collect($data)->except(array_merge(['logo', 'stamp', 'headmaster_signature', 'geofence_enabled', 'face_recognition_enabled'], $settingKeys))->all());
 
+        if ($request->hasFile('logo') || $request->hasFile('stamp') || $request->hasFile('headmaster_signature') || isset($data['headmaster_name']) || isset($data['headmaster_nip'])) {
+            ReportCard::where('school_id', $school->id)->whereNotNull('pdf_path')->update(['pdf_path' => null]);
+        }
+
         foreach ($settingKeys as $key) {
             if (! empty($data[$key])) {
                 SchoolSetting::updateOrCreate(['school_id' => $school->id, 'key' => $key], ['value' => $data[$key]]);
@@ -89,6 +103,8 @@ class SchoolSettingsController extends Controller
             ['school_id' => $school->id, 'key' => 'face_recognition_enabled'],
             ['value' => $request->boolean('face_recognition_enabled') ? '1' : '0']
         );
+
+        School::flushSettingsMemo($school->id);
 
         return back()->with('success', 'Pengaturan sekolah berhasil diperbarui.');
     }

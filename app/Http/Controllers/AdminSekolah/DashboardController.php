@@ -29,16 +29,27 @@ class DashboardController extends Controller
             'course_classes' => $activeYear ? CourseClass::where('academic_year_id', $activeYear->id)->count() : 0,
         ];
 
-        $today = now()->toDateString();
-        $todayQuery = fn () => SchoolAttendance::whereDate('attendance_date', $today);
+        $todayStart = now()->toDateString();
+        $tomorrowStart = now()->copy()->addDay()->toDateString();
+        $attRow = SchoolAttendance::where('attendance_date', '>=', $todayStart)
+            ->where('attendance_date', '<', $tomorrowStart)
+            ->selectRaw("
+                SUM(CASE WHEN final_status = 'hadir_penuh' THEN 1 ELSE 0 END) as hadir_cnt,
+                SUM(CASE WHEN final_status = 'terlambat' THEN 1 ELSE 0 END) as terlambat_cnt,
+                SUM(CASE WHEN final_status = 'sedang_pkl' THEN 1 ELSE 0 END) as pkl_cnt,
+                SUM(CASE WHEN final_status IN ('izin', 'sakit', 'dispen') THEN 1 ELSE 0 END) as izin_sakit_cnt,
+                SUM(CASE WHEN final_status = 'bolos_mapel' THEN 1 ELSE 0 END) as bolos_cnt,
+                SUM(CASE WHEN final_status = 'alfa' THEN 1 ELSE 0 END) as alfa_cnt
+            ")
+            ->first();
 
         $attendanceBreakdown = [
-            'hadir' => $todayQuery()->where('final_status', 'hadir_penuh')->count(),
-            'terlambat' => $todayQuery()->where('final_status', 'terlambat')->count(),
-            'pkl' => $todayQuery()->where('final_status', 'sedang_pkl')->count(),
-            'izin_sakit' => $todayQuery()->whereIn('final_status', ['izin', 'sakit', 'dispen'])->count(),
-            'bolos' => $todayQuery()->where('final_status', 'bolos_mapel')->count(),
-            'alfa' => $todayQuery()->where('final_status', 'alfa')->count(),
+            'hadir' => (int) ($attRow?->hadir_cnt ?? 0),
+            'terlambat' => (int) ($attRow?->terlambat_cnt ?? 0),
+            'pkl' => (int) ($attRow?->pkl_cnt ?? 0),
+            'izin_sakit' => (int) ($attRow?->izin_sakit_cnt ?? 0),
+            'bolos' => (int) ($attRow?->bolos_cnt ?? 0),
+            'alfa' => (int) ($attRow?->alfa_cnt ?? 0),
         ];
 
         $todayPresent = $attendanceBreakdown['hadir'] + $attendanceBreakdown['terlambat'] + $attendanceBreakdown['pkl'];

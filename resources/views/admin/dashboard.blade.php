@@ -9,10 +9,10 @@
     ];
 @endphp
 
-<x-app-layout title="Dashboard Admin Sekolah — VokaLearn">
+<x-app-layout title="Dashboard Admin Sekolah | VokaLearn">
     <x-page-header
         title="Dashboard Admin Sekolah"
-        :subtitle="'Tahun Ajaran Aktif: ' . ($activeYear?->label ?? 'Belum dipilih') . ' — Pusat kendali master akademik, jadwal anti-bentrok, dan sinkronisasi presensi 2-lapis.'"
+        :subtitle="'Tahun Ajaran Aktif: ' . ($activeYear?->label ?? 'Belum dipilih') . '. Pusat kendali master akademik, jadwal anti-bentrok, dan sinkronisasi presensi 2-lapis.'"
     >
         <a href="{{ route('admin.academic.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] text-[#0B2D5C] text-xs font-extrabold transition-colors shadow-xs">
             <span>Master Akademik</span>
@@ -54,7 +54,7 @@
                         <p class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Anomali Bolos Mapel</p>
                         <p class="text-2xl font-extrabold font-space text-rose-950 mt-1 tabular-nums">{{ $todayBolos }}</p>
                     </div>
-                    <div class="col-span-2 sm:col-span-1 p-3.5 rounded-2xl bg-[#F8FAF6] border border-slate-200/80">
+                    <div class="col-span-2 sm:col-span-1 p-3.5 rounded-2xl bg-[#F3F6FB] border border-slate-200/80">
                         <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Izin / Sakit / Dispen</p>
                         <p class="text-2xl font-extrabold font-space text-slate-900 mt-1 tabular-nums">{{ $attendanceBreakdown['izin_sakit'] ?? 0 }}</p>
                     </div>
@@ -66,7 +66,7 @@
             <x-card title="Sebaran Jurusan & Rombel" subtitle="Proporsi siswa per kompetensi keahlian">
                 <div class="space-y-3">
                     @forelse($majors as $m)
-                        <div class="p-3.5 rounded-xl bg-[#F8FAF6] border border-slate-200/70 space-y-2">
+                        <div class="p-3.5 rounded-xl bg-[#F3F6FB] border border-slate-200/70 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2">
@@ -128,7 +128,7 @@
                 </x-slot:headerActions>
                 <div class="space-y-2.5">
                     @forelse($announcements as $ann)
-                        <div class="p-3.5 rounded-xl bg-[#F8FAF6] border-l-4 border-[#0B2D5C] space-y-1">
+                        <div class="p-3.5 rounded-xl bg-[#F3F6FB] border-l-4 border-[#0B2D5C] space-y-1">
                             <div class="flex items-center justify-between gap-2">
                                 <p class="text-xs font-extrabold text-[#0B2D5C] truncate">{{ $ann->title }}</p>
                                 @if($ann->published_at)

@@ -60,7 +60,7 @@
                                 <x-button type="submit" size="xs" variant="danger-outline">{{ $ex->is_published ? 'Tutup' : 'Buka' }}</x-button>
                             </form>
                             <a href="{{ route('teacher.exams.monitor', $ex) }}"
-                               class="inline-flex items-center justify-center rounded-lg px-2.5 py-1 text-[11px] font-bold bg-[#EBF2FA] text-[#0B2D5C] border border-[#B9D3EE] hover:bg-[#e2efc9] transition-colors">
+                               class="inline-flex items-center justify-center rounded-lg px-2.5 py-1 text-[11px] font-bold bg-[#EBF2FA] text-[#0B2D5C] border border-[#B9D3EE] hover:bg-[#D7E6F5] transition-colors">
                                 Monitoring ({{ $ex->attempts->where('status', 'in_progress')->count() }} aktif)
                             </a>
                             <x-button type="button" size="xs" variant="secondary" onclick="document.getElementById('modal-edit-exam-{{ $ex->id }}').classList.remove('hidden')">
@@ -183,7 +183,7 @@
                 <input type="text" name="title" placeholder="Contoh: Kuis Kontur & Skala Peta" required class="w-full rounded-xl border border-slate-300 px-3 py-2">
             </div>
             <div>
-                <label class="font-bold text-slate-700 block mb-1">Tautkan ke Bab/Modul (Opsional — Prasyarat)</label>
+                <label class="font-bold text-slate-700 block mb-1">Tautkan ke Bab/Modul (Opsional: Prasyarat)</label>
                 <select name="module_id" class="w-full rounded-xl border border-slate-300 px-2.5 py-2">
                     <option value="">-- Tidak terikat modul --</option>
                     @foreach($courseClass->modules as $modOpt)

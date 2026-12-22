@@ -6,9 +6,9 @@
 
 @php
     $variantClasses = match ($variant) {
-        'primary' => 'bg-[#0B2D5C] hover:bg-[#15488A] active:bg-[#071E3D] text-[#FBBF24] font-extrabold shadow-xs shadow-[#0B2D5C]/25 border border-transparent',
-        'lime' => 'bg-[#FBBF24] hover:bg-[#F59E0B] active:bg-[#D97706] text-[#0B2D5C] font-extrabold shadow-xs shadow-black/15',
-        'forest' => 'bg-[#0B2D5C] hover:bg-[#15488A] active:bg-[#071E3D] text-white font-bold shadow-xs shadow-[#0B2D5C]/25',
+        'primary', 'navy-gold' => 'bg-[#0B2D5C] hover:bg-[#15488A] active:bg-[#071E3D] text-[#FBBF24] font-extrabold shadow-xs shadow-[#0B2D5C]/25 border border-transparent',
+        'lime', 'gold' => 'bg-[#FBBF24] hover:bg-[#F59E0B] active:bg-[#D97706] text-[#0B2D5C] font-extrabold shadow-xs shadow-black/15',
+        'forest', 'navy' => 'bg-[#0B2D5C] hover:bg-[#15488A] active:bg-[#071E3D] text-white font-bold shadow-xs shadow-[#0B2D5C]/25',
         'secondary' => 'bg-white hover:bg-[#F3F6FB] text-[#0B2D5C] border border-[#647894] shadow-2xs font-bold',
         'danger' => 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs font-bold',
         'danger-outline' => 'bg-white hover:bg-rose-50 text-rose-700 border border-rose-600 font-bold',

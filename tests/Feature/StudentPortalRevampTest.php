@@ -65,6 +65,7 @@ class StudentPortalRevampTest extends TestCase
         $this->actingAs($siswa)
             ->get(route('student.portfolio', ['tab' => 'nilai']))
             ->assertOk()
-            ->assertSee('Rekap nilai semua mapel');
+            ->assertSee('Grafik Kenaikan Nilai')
+            ->assertSee('Arsip nilai per semester');
     }
 }

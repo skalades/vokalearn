@@ -8,8 +8,10 @@ use App\Models\CourseClass;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
 use App\Models\RemedialRecord;
+use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ExamController extends Controller
@@ -88,39 +90,49 @@ class ExamController extends Controller
             return back()->with('error', 'Ujian belum dibuka atau sudah berakhir.');
         }
 
-        $inProgress = ExamAttempt::where('exam_id', $exam->id)
-            ->where('student_id', $student->id)
-            ->where('status', 'in_progress')
-            ->first();
+        [$redirect, $errorMsg] = DB::transaction(function () use ($exam, $student) {
+            Student::whereKey($student->id)->lockForUpdate()->first();
 
-        if ($inProgress) {
-            return redirect()->route('student.exams.attempt', $inProgress);
+            $inProgress = ExamAttempt::where('exam_id', $exam->id)
+                ->where('student_id', $student->id)
+                ->where('status', 'in_progress')
+                ->first();
+
+            if ($inProgress) {
+                return [redirect()->route('student.exams.attempt', $inProgress), null];
+            }
+
+            $attemptCount = ExamAttempt::where('exam_id', $exam->id)
+                ->where('student_id', $student->id)
+                ->count();
+
+            if ($attemptCount >= $exam->max_attempts) {
+                return [null, "Batas percobaan ujian ({$exam->max_attempts}x) sudah tercapai."];
+            }
+
+            $qIds = $exam->examQuestions()->pluck('question_bank_id')->all();
+            if ($exam->shuffle_questions) {
+                shuffle($qIds);
+            }
+
+            $attempt = ExamAttempt::create([
+                'exam_id' => $exam->id,
+                'student_id' => $student->id,
+                'question_order' => $qIds,
+                'started_at' => now(),
+                'answers' => [],
+                'tab_switch_count' => 0,
+                'status' => 'in_progress',
+            ]);
+
+            return [redirect()->route('student.exams.attempt', $attempt), null];
+        });
+
+        if ($errorMsg !== null) {
+            return back()->with('error', $errorMsg);
         }
 
-        $attemptCount = ExamAttempt::where('exam_id', $exam->id)
-            ->where('student_id', $student->id)
-            ->count();
-
-        if ($attemptCount >= $exam->max_attempts) {
-            return back()->with('error', "Batas percobaan ujian ({$exam->max_attempts}x) sudah tercapai.");
-        }
-
-        $qIds = $exam->examQuestions()->pluck('question_bank_id')->all();
-        if ($exam->shuffle_questions) {
-            shuffle($qIds);
-        }
-
-        $attempt = ExamAttempt::create([
-            'exam_id' => $exam->id,
-            'student_id' => $student->id,
-            'question_order' => $qIds,
-            'started_at' => now(),
-            'answers' => [],
-            'tab_switch_count' => 0,
-            'status' => 'in_progress',
-        ]);
-
-        return redirect()->route('student.exams.attempt', $attempt);
+        return $redirect;
     }
 
     public function attempt(ExamAttempt $attempt): View|RedirectResponse

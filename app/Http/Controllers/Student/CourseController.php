@@ -12,6 +12,7 @@ use App\Models\LearningMaterial;
 use App\Models\LibraryResource;
 use App\Models\MaterialProgress;
 use App\Models\RemedialRecord;
+use App\Models\SubjectFinalGrade;
 use App\Services\SchoolStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,8 +27,12 @@ class CourseController extends Controller
         $activeYear = AcademicYear::where('is_active', true)->first();
 
         $courses = $student->current_class_id && ! $student->isAlumni()
-            ? CourseClass::with(['subject', 'teacher.user', 'modules.materials:id,module_id'])
-                ->withCount('modules')
+            ? CourseClass::with([
+                'subject',
+                'teacher.user',
+                'modules' => fn ($q) => $q->where('is_published', true)->with('materials:id,module_id'),
+            ])
+                ->withCount(['modules' => fn ($q) => $q->where('is_published', true)])
                 ->where('class_id', $student->current_class_id)
                 ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
                 ->get()
@@ -41,7 +46,7 @@ class CourseController extends Controller
         $courseIds = $courses->pluck('id');
 
         $assignments = Assignment::with(['module.courseClass.subject'])
-            ->whereHas('module', fn ($q) => $q->whereIn('course_class_id', $courseIds))
+            ->whereHas('module', fn ($q) => $q->whereIn('course_class_id', $courseIds)->where('is_published', true))
             ->orderByRaw('CASE WHEN due_at IS NULL THEN 1 ELSE 0 END, due_at ASC')
             ->latest('id')
             ->get();
@@ -86,9 +91,7 @@ class CourseController extends Controller
         $courseClass->load([
             'subject',
             'teacher.user',
-            'modules.learningObjective',
-            'modules.materials',
-            'modules.assignments',
+            'modules' => fn ($q) => $q->where('is_published', true)->with(['learningObjective', 'materials', 'assignments']),
             'discussions.user',
             'discussions.module',
             'discussions.replies.user',
@@ -123,6 +126,11 @@ class CourseController extends Controller
             return back()->with('error', 'Mode Alumni bersifat read-only.');
         }
 
+        $courseClass->loadMissing('academicYear');
+        if ($courseClass->academicYear && ! $courseClass->academicYear->is_active) {
+            return back()->with('error', 'Kelas tahun ajaran arsip bersifat read-only.');
+        }
+
         if (! $material->module->isUnlockedFor($student)) {
             return back()->with('error', 'Modul ini masih terkunci. Selesaikan modul sebelumnya terlebih dahulu.');
         }
@@ -145,8 +153,32 @@ class CourseController extends Controller
             return back()->with('error', 'Mode Alumni bersifat read-only.');
         }
 
+        $courseClass->loadMissing('academicYear');
+        if ($courseClass->academicYear && ! $courseClass->academicYear->is_active) {
+            return back()->with('error', 'Kelas tahun ajaran arsip bersifat read-only.');
+        }
+
+        $isCourseLocked = SubjectFinalGrade::where('course_class_id', $courseClass->id)
+            ->where('student_id', $student->id)
+            ->where('status', 'locked')
+            ->exists();
+        if ($isCourseLocked) {
+            return back()->with('error', 'Nilai akhir mata pelajaran ini sudah dikunci sehingga tugas tidak dapat diubah.');
+        }
+
         if (! $assignment->module->isUnlockedFor($student)) {
             return back()->with('error', 'Modul tugas ini masih terkunci.');
+        }
+
+        if ($assignment->is_remedial) {
+            $hasActiveRemedial = RemedialRecord::where('course_class_id', $courseClass->id)
+                ->where('student_id', $student->id)
+                ->whereIn('status', ['perlu_remedial', 'sedang_remedial'])
+                ->where(fn ($q) => $q->whereNull('remedial_assignment_id')->orWhere('remedial_assignment_id', $assignment->id))
+                ->exists();
+            if (! $hasActiveRemedial) {
+                return back()->with('error', 'Tugas remedial ini hanya tersedia bagi siswa yang berstatus remedial.');
+            }
         }
 
         if ($assignment->isPastDue() && ! $assignment->allow_late) {
@@ -163,6 +195,13 @@ class CourseController extends Controller
             ->where('student_id', $student->id)
             ->first();
 
+        $hasText = trim((string) ($data['submission_text'] ?? '')) !== '';
+        if (! $request->hasFile('file') && ! $hasText && ! $existing?->file_path && trim((string) ($existing?->submission_text ?? '')) === '') {
+            return back()->withErrors([
+                'submission_text' => 'Lampirkan berkas tugas atau isi jawaban teks terlebih dahulu sebelum mengumpulkan.',
+            ])->withInput();
+        }
+
         $filePath = null;
         if ($request->hasFile('file')) {
             $filePath = $storage->storeFile($request->file('file'), $student->school_id, 'submissions');
@@ -171,15 +210,26 @@ class CourseController extends Controller
             }
         }
 
+        $submissionPayload = [
+            'school_id' => $student->school_id,
+            'submission_text' => $data['submission_text'] ?? $existing?->submission_text,
+            'notes' => $data['notes'] ?? $existing?->notes,
+            'file_path' => $filePath ?? $existing?->file_path,
+            'submitted_at' => now(),
+        ];
+
+        // If re-submitting after a prior teacher grade, reset score & public portfolio curation until re-graded
+        if ($existing && $existing->graded_at !== null) {
+            $submissionPayload['rubric_scores'] = null;
+            $submissionPayload['final_score'] = null;
+            $submissionPayload['graded_at'] = null;
+            $submissionPayload['graded_by'] = null;
+            $submissionPayload['is_portfolio'] = false;
+        }
+
         AssignmentSubmission::updateOrCreate(
             ['assignment_id' => $assignment->id, 'student_id' => $student->id],
-            [
-                'school_id' => $student->school_id,
-                'submission_text' => $data['submission_text'] ?? $existing?->submission_text,
-                'notes' => $data['notes'] ?? $existing?->notes,
-                'file_path' => $filePath ?? $existing?->file_path,
-                'submitted_at' => now(),
-            ]
+            $submissionPayload
         );
 
         return back()->with('success', 'Tugas berhasil dikumpulkan.');
@@ -191,6 +241,11 @@ class CourseController extends Controller
         $student = auth()->user()->student;
         if ($student->isAlumni()) {
             return back()->with('error', 'Mode Alumni bersifat read-only.');
+        }
+
+        $courseClass->loadMissing('academicYear');
+        if ($courseClass->academicYear && ! $courseClass->academicYear->is_active) {
+            return back()->with('error', 'Diskusi pada tahun ajaran arsip bersifat read-only.');
         }
 
         $data = $request->validate([

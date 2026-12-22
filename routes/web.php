@@ -10,6 +10,7 @@ use App\Http\Controllers\AdminSekolah\UserImportController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Homeroom\DashboardController as HomeroomDashboardController;
 use App\Http\Controllers\Homeroom\RaporController;
+use App\Http\Controllers\Homeroom\RevisionController as HomeroomRevisionController;
 use App\Http\Controllers\Kajur\DashboardController as KajurDashboardController;
 use App\Http\Controllers\ParentPortal\DashboardController as ParentDashboardController;
 use App\Http\Controllers\Piket\DashboardController as PiketDashboardController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Student\CourseController as StudentCourseController;
 use App\Http\Controllers\Student\ExamController as StudentExamController;
 use App\Http\Controllers\Student\HomeController as StudentHomeController;
 use App\Http\Controllers\Student\PortfolioController as StudentPortfolioController;
+use App\Http\Controllers\Student\RevisionController as StudentRevisionController;
 use App\Http\Controllers\Student\ScheduleController as StudentScheduleController;
 use App\Http\Controllers\SuperAdmin\AuditLogController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
@@ -107,6 +109,9 @@ Route::middleware(['auth', 'role:admin-sekolah'])->prefix('admin')->name('admin.
     Route::post('/users/students/{student}/reset-face', [UserImportController::class, 'resetStudentFace'])->name('users.students.reset-face');
     Route::get('/users/template/{type}', [UserImportController::class, 'downloadTemplate'])->name('users.template');
     Route::get('/users/erapor-export', [UserImportController::class, 'exportErapor'])->name('users.erapor.export');
+    Route::post('/users/raport-leger/import', [UserImportController::class, 'importRaportLeger'])->name('users.raport-leger.import');
+    Route::post('/users/subject-grades/import', [UserImportController::class, 'importSubjectGrades'])->name('users.subject-grades.import');
+    Route::get('/users/raport-leger/backup', [UserImportController::class, 'exportCleanLegerBackup'])->name('users.raport-leger.backup');
 
     Route::get('/promotions', [PromotionController::class, 'index'])->name('promotions.index');
     Route::post('/promotions', [PromotionController::class, 'process'])->name('promotions.process');
@@ -200,9 +205,17 @@ Route::middleware(['auth', 'role:wali-kelas'])->prefix('wali-kelas')->name('home
     Route::get('/rapor', [RaporController::class, 'index'])->name('rapor.index');
     Route::post('/rapor/generate', [RaporController::class, 'generateLeger'])->name('rapor.generate');
     Route::post('/rapor/publish-all', [RaporController::class, 'publishAll'])->name('rapor.publish-all');
+    Route::post('/rapor/import-nilai-mapel', [RaporController::class, 'importSubjectGrades'])->name('rapor.import-grades');
+    Route::post('/rapor/tanda-tangan', [RaporController::class, 'updateSignatures'])->name('rapor.signatures.update');
     Route::put('/rapor/{reportCard}', [RaporController::class, 'update'])->name('rapor.update');
     Route::post('/rapor/{reportCard}/publish', [RaporController::class, 'publish'])->name('rapor.publish');
     Route::get('/rapor/{reportCard}/pdf', [RaporController::class, 'downloadPdf'])->name('rapor.pdf');
+    Route::get('/siswa/{student}/riwayat', [RaporController::class, 'studentHistory'])->name('students.history');
+    Route::post('/nilai/{finalGrade}/perbaiki', [RaporController::class, 'correctGrade'])->name('grades.correct');
+
+    Route::get('/revisi', [HomeroomRevisionController::class, 'index'])->name('revisions.index');
+    Route::post('/revisi/{revision}/approve', [HomeroomRevisionController::class, 'approve'])->name('revisions.approve');
+    Route::post('/revisi/{revision}/reject', [HomeroomRevisionController::class, 'reject'])->name('revisions.reject');
 });
 
 // Modul P5 (Wali Kelas, Koordinator/Fasilitator Guru Mapel, Kajur, Admin Sekolah)
@@ -241,14 +254,16 @@ Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('student.')->gr
     Route::post('/presensi/checkin', [StudentAttendanceController::class, 'checkIn'])->name('attendance.checkin');
     Route::post('/presensi/checkout', [StudentAttendanceController::class, 'checkOut'])->name('attendance.checkout');
     Route::post('/presensi/izin', [StudentAttendanceController::class, 'submitLeaveRequest'])->name('attendance.leave');
-    Route::post('/presensi/scan-qr', [StudentAttendanceController::class, 'scanClassQr'])->name('attendance.scan-qr');
+    Route::post('/presensi/scan-qr', [StudentAttendanceController::class, 'scanClassQr'])->name('attendance.scan-qr')->middleware('throttle:15,1');
 
     Route::get('/ujian', [StudentExamController::class, 'index'])->name('exams.index');
-    Route::post('/ujian/{exam}/start', [StudentExamController::class, 'start'])->name('exams.start');
+    Route::post('/ujian/{exam}/start', [StudentExamController::class, 'start'])->name('exams.start')->middleware('throttle:15,1');
     Route::get('/ujian/attempt/{attempt}', [StudentExamController::class, 'attempt'])->name('exams.attempt');
 
     Route::get('/portofolio', [StudentPortfolioController::class, 'index'])->name('portfolio');
     Route::post('/portofolio/{submission}/toggle', [StudentPortfolioController::class, 'togglePortfolio'])->name('portfolio.toggle');
+    Route::post('/revisi/biodata', [StudentRevisionController::class, 'storeBiodata'])->name('revisions.biodata')->middleware('throttle:15,1');
+    Route::post('/revisi/nilai', [StudentRevisionController::class, 'storeGrade'])->name('revisions.grade')->middleware('throttle:15,1');
     Route::get('/p5/pdf', [StudentPortfolioController::class, 'downloadP5Pdf'])->name('p5.pdf');
     Route::get('/rapor/{reportCard}/pdf', [StudentPortfolioController::class, 'downloadRapor'])->name('rapor.pdf');
     Route::get('/sertifikat/{certificate}/pdf', [StudentPortfolioController::class, 'downloadCertificate'])->name('certificates.pdf');

@@ -45,7 +45,7 @@
                     type="button"
                     x-show="supportsBarcode && qrState !== 'scanning'"
                     @click="startScan()"
-                    class="vl-tile w-full min-h-[56px] p-3.5 rounded-2xl border-2 border-dashed border-[#0B2D5C]/35 bg-[#F8FAF6] hover:bg-[#EBF2FA]/80 hover:border-[#0B2D5C]/60 flex items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]"
+                    class="vl-tile w-full min-h-[56px] p-3.5 rounded-2xl border-2 border-dashed border-[#0B2D5C]/35 bg-[#F3F6FB] hover:bg-[#EBF2FA]/80 hover:border-[#0B2D5C]/60 flex items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]"
                 >
                     <div class="vl-tile-icon w-10 h-10 rounded-xl bg-[#0B2D5C] text-[#FBBF24] flex items-center justify-center shrink-0">
                         <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
@@ -70,7 +70,7 @@
                     <div class="relative aspect-video w-full bg-slate-950">
                         <video id="qr-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
                         <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                            <div class="w-40 h-40 rounded-2xl border-2 border-[#FBBF24] shadow-[0_0_0_9999px_rgba(7,30,26,0.35)]"></div>
+                            <div class="w-40 h-40 rounded-2xl border-2 border-[#FBBF24] shadow-[0_0_0_9999px_rgba(7,30,61,0.355)]"></div>
                         </div>
                     </div>
                     <div class="p-3 bg-[#0B2D5C] flex items-center justify-between gap-2">

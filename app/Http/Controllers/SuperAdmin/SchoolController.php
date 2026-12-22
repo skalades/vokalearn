@@ -47,12 +47,15 @@ class SchoolController extends Controller
         ]);
 
         $school = DB::transaction(function () use ($data, $audit) {
+            $adminEmail = strtolower(trim($data['admin_email']));
+            $schoolEmail = ! empty($data['email']) ? strtolower(trim($data['email'])) : $adminEmail;
+
             $school = School::create([
                 'npsn' => $data['npsn'],
                 'name' => $data['name'],
                 'address' => $data['address'] ?? null,
                 'phone' => $data['phone'] ?? null,
-                'email' => $data['email'] ?? $data['admin_email'],
+                'email' => $schoolEmail,
                 'timezone' => $data['timezone'],
                 'max_students' => $data['max_students'],
                 'storage_quota_mb' => $data['storage_quota_mb'],
@@ -77,7 +80,7 @@ class SchoolController extends Controller
             User::create([
                 'school_id' => $school->id,
                 'name' => $data['admin_name'],
-                'email' => $data['admin_email'],
+                'email' => $adminEmail,
                 'password' => Hash::make($data['admin_password']),
                 'role' => 'admin-sekolah',
                 'is_active' => true,
@@ -124,6 +127,9 @@ class SchoolController extends Controller
             'timezone' => ['required', 'in:Asia/Jakarta,Asia/Makassar,Asia/Jayapura'],
         ]);
 
+        if (! empty($data['email'])) {
+            $data['email'] = strtolower(trim($data['email']));
+        }
         $old = $school->only(['name', 'address', 'phone', 'email', 'timezone']);
         $school->update($data);
         $audit->record('school.profile_updated', $school, $old, $data, $school->id);

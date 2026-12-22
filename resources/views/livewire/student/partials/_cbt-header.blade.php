@@ -30,7 +30,7 @@
         </div>
 
         <div class="shrink-0 flex items-center gap-2">
-            <span x-show="seconds <= 300" x-cloak role="status" class="hidden sm:inline-block px-2 py-1 rounded-lg bg-rose-600/25 border border-rose-300/60 text-rose-100 text-xs font-bold">
+            <span x-show="seconds <= 300" x-cloak role="status" class="inline-block px-2 py-1 rounded-lg bg-rose-600/30 border border-rose-300/70 text-rose-50 text-[11px] sm:text-xs font-bold">
                 Waktu hampir habis
             </span>
             <div class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl font-mono font-black text-sm sm:text-base tabular-nums shadow-xs transition-colors"

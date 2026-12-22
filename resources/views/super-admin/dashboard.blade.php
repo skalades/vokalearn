@@ -7,7 +7,7 @@
         : 0;
 @endphp
 
-<x-app-layout title="Dashboard Super Admin — VokaLearn">
+<x-app-layout title="Dashboard Super Admin | VokaLearn">
     <x-page-header
         title="Dashboard Platform VokaLearn"
         subtitle="Monitoring multi-tenant sekolah SMK, utilisasi kuota penyimpanan, dan jejak audit sistem secara terpusat."
@@ -87,7 +87,7 @@
                                 $storagePct = $school->storage_quota_mb > 0 ? min(100, round(($school->used_storage_mb / $school->storage_quota_mb) * 100)) : 0;
                                 $searchKey = strtolower($school->name . ' ' . $school->npsn);
                             @endphp
-                            <tr class="hover:bg-[#F8FAF6] transition-colors" data-search="{{ $searchKey }}" x-show="search === '' || $el.dataset.search.includes(search.toLowerCase())">
+                            <tr class="hover:bg-[#F3F6FB] transition-colors" data-search="{{ $searchKey }}" x-show="search === '' || $el.dataset.search.includes(search.toLowerCase())">
                                 <td class="px-4 py-3.5">
                                     <p class="font-bold text-slate-900">{{ $school->name }}</p>
                                     <p class="text-[11px] font-mono text-slate-500 mt-0.5">NPSN: {{ $school->npsn }} &bull; {{ $school->timezone }}</p>
@@ -144,7 +144,7 @@
                 </x-slot:headerActions>
                 <div class="space-y-2.5">
                     @forelse($recentAudits as $log)
-                        <div class="p-3 rounded-xl bg-[#F8FAF6] border border-slate-200/70 text-xs">
+                        <div class="p-3 rounded-xl bg-[#F3F6FB] border border-slate-200/70 text-xs">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-bold text-[#0B2D5C] truncate">{{ $log->action }}</span>
                                 <span class="text-[10px] font-mono text-slate-400 shrink-0">{{ $log->created_at?->diffForHumans() }}</span>

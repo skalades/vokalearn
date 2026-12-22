@@ -104,7 +104,7 @@
             <label for="cbt-input-{{ $q->id }}" class="block text-xs font-bold text-[#0B2D5C]">Jawaban singkat soal {{ $idx + 1 }}</label>
             <input id="cbt-input-{{ $q->id }}"
                    type="text"
-                   wire:model.blur="answers.{{ $q->id }}"
+                   value="{{ is_scalar($answers[$q->id] ?? null) ? $answers[$q->id] : '' }}"
                    wire:change="saveAnswer({{ $q->id }}, $event.target.value)"
                    placeholder="Ketik jawaban singkat..."
                    class="w-full min-h-[44px] rounded-xl border border-[#647894] bg-white px-3.5 py-2.5 text-sm text-[#0B2D5C] placeholder:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0B2D5C]">
@@ -114,10 +114,9 @@
             <label for="cbt-essay-{{ $q->id }}" class="block text-xs font-bold text-[#0B2D5C]">Jawaban esai soal {{ $idx + 1 }}</label>
             <textarea id="cbt-essay-{{ $q->id }}"
                       rows="4"
-                      wire:model.blur="answers.{{ $q->id }}"
                       wire:change="saveAnswer({{ $q->id }}, $event.target.value)"
                       placeholder="Ketik jawaban esai Anda dengan lengkap..."
-                      class="w-full rounded-xl border border-[#647894] bg-white px-3.5 py-2.5 text-sm text-[#0B2D5C] placeholder:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0B2D5C]"></textarea>
+                      class="w-full rounded-xl border border-[#647894] bg-white px-3.5 py-2.5 text-sm text-[#0B2D5C] placeholder:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0B2D5C]">{{ is_scalar($answers[$q->id] ?? null) ? $answers[$q->id] : '' }}</textarea>
         </div>
     @endif
 </div>

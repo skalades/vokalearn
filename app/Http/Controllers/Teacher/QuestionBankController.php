@@ -12,6 +12,7 @@ use App\Models\ExamQuestion;
 use App\Models\LearningObjective;
 use App\Models\QuestionBank;
 use App\Models\Subject;
+use App\Services\AuditService;
 use App\Services\ExamGradingService;
 use App\Services\ExamProctorService;
 use App\Services\SchoolStorageService;
@@ -144,6 +145,9 @@ class QuestionBankController extends Controller
     public function destroy(QuestionBank $question, SchoolStorageService $storage): RedirectResponse
     {
         $this->authorize('manage', $question);
+        if (ExamQuestion::where('question_bank_id', $question->id)->exists()) {
+            return back()->with('error', 'Soal sedang digunakan pada paket ujian CBT sehingga tidak dapat dihapus.');
+        }
         $storage->deleteFile($question->media_path);
         $question->delete();
 
@@ -405,6 +409,9 @@ class QuestionBankController extends Controller
     public function destroyExam(Exam $exam): RedirectResponse
     {
         $this->authorize('manage', $exam->courseClass);
+        if ($exam->attempts()->exists()) {
+            return back()->with('error', 'Ujian CBT sudah memiliki riwayat pengerjaan siswa. Gunakan tombol Tutup Ujian agar histori nilai tetap utuh.');
+        }
         $title = $exam->title;
         $exam->delete();
 
@@ -424,7 +431,15 @@ class QuestionBankController extends Controller
             $newToken = Str::upper(trim($data['token']));
         }
 
+        $oldToken = $exam->token;
         $exam->update(['token' => $newToken]);
+        app(AuditService::class)->record(
+            action: 'exam.token_updated',
+            model: $exam,
+            oldValues: ['token' => $oldToken],
+            newValues: ['token' => $newToken],
+            schoolId: $exam->school_id
+        );
 
         return back()->with('success', "Token CBT \"{$exam->title}\" diperbarui menjadi: {$newToken}");
     }
@@ -432,7 +447,15 @@ class QuestionBankController extends Controller
     public function toggleExamPublish(Exam $exam): RedirectResponse
     {
         $this->authorize('manage', $exam->courseClass);
+        $oldState = $exam->is_published;
         $exam->update(['is_published' => ! $exam->is_published]);
+        app(AuditService::class)->record(
+            action: 'exam.publish_toggled',
+            model: $exam,
+            oldValues: ['is_published' => $oldState],
+            newValues: ['is_published' => $exam->is_published],
+            schoolId: $exam->school_id
+        );
 
         return back()->with('success', $exam->is_published ? "Ujian \"{$exam->title}\" dibuka untuk siswa." : "Ujian \"{$exam->title}\" disembunyikan dari siswa.");
     }

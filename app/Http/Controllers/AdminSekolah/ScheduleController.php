@@ -9,6 +9,7 @@ use App\Models\CourseClass;
 use App\Models\LessonSlot;
 use App\Models\SchoolClass;
 use App\Models\Subject;
+use App\Models\SubjectFinalGrade;
 use App\Models\Teacher;
 use App\Services\ScheduleConflictService;
 use Illuminate\Http\RedirectResponse;
@@ -48,14 +49,18 @@ class ScheduleController extends Controller
             'is_break' => ['nullable', 'boolean'],
         ]);
 
-        LessonSlot::create([
-            'day_group' => $data['day_group'],
-            'slot_number' => $data['slot_number'],
-            'label' => $data['label'] ?: "JP {$data['slot_number']}",
-            'start_time' => $data['start_time'],
-            'end_time' => $data['end_time'],
-            'is_break' => $request->boolean('is_break'),
-        ]);
+        LessonSlot::updateOrCreate(
+            [
+                'day_group' => $data['day_group'],
+                'slot_number' => $data['slot_number'],
+            ],
+            [
+                'label' => $data['label'] ?: "JP {$data['slot_number']}",
+                'start_time' => $data['start_time'],
+                'end_time' => $data['end_time'],
+                'is_break' => $request->boolean('is_break'),
+            ]
+        );
 
         return back()->with('success', 'Slot jam pelajaran berhasil ditambahkan.');
     }
@@ -159,6 +164,15 @@ class ScheduleController extends Controller
 
     public function destroyCourseClass(CourseClass $courseClass): RedirectResponse
     {
+        if (
+            $courseClass->modules()->exists()
+            || $courseClass->exams()->exists()
+            || $courseClass->sessions()->exists()
+            || SubjectFinalGrade::where('course_class_id', $courseClass->id)->exists()
+        ) {
+            return back()->with('error', 'Pembagian mengajar sudah memiliki modul, ujian, sesi presensi, atau rekap nilai sehingga tidak dapat dihapus.');
+        }
+
         $courseClass->delete();
 
         return back()->with('success', 'Pembagian tugas mengajar dihapus.');

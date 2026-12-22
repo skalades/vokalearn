@@ -53,7 +53,7 @@ class PromotionController extends Controller
         );
 
         return redirect()->route('admin.promotions.index')
-            ->with('success', "Proses kenaikan kelas selesai — Naik: {$summary['promoted']}, Tinggal: {$summary['retained']}, Lulus/Alumni: {$summary['graduated']}, Mutasi: {$summary['mutated']}.");
+            ->with('success', "Proses kenaikan kelas selesai: Naik {$summary['promoted']}, Tinggal {$summary['retained']}, Lulus/Alumni {$summary['graduated']}, Mutasi {$summary['mutated']}.");
     }
 
     public function cloneSchedules(Request $request, AcademicPromotionService $promotionService): RedirectResponse

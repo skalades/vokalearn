@@ -83,26 +83,42 @@ class AcademicPromotionService
                     );
                     $summary['retained']++;
                 } elseif ($decision === 'lulus') {
+                    $existingEnr = StudentEnrollment::where('student_id', $student->id)
+                        ->where('class_id', $sourceClass->id)
+                        ->latest('id')
+                        ->first();
+                    if ($existingEnr) {
+                        $existingEnr->update(['status' => 'lulus', 'promoted_at' => now()]);
+                    } else {
+                        $fallbackYearId = AcademicYear::where('school_id', $student->school_id)->where('is_active', true)->value('id') ?? $targetYear->id;
+                        StudentEnrollment::updateOrCreate(
+                            ['academic_year_id' => $fallbackYearId, 'student_id' => $student->id],
+                            ['school_id' => $student->school_id, 'class_id' => $sourceClass->id, 'status' => 'lulus', 'promoted_at' => now()]
+                        );
+                    }
                     $student->update([
                         'status' => 'lulus',
                         'current_class_id' => null,
                     ]);
-                    StudentEnrollment::where('student_id', $student->id)
-                        ->where('class_id', $sourceClass->id)
-                        ->latest('id')
-                        ->first()
-                        ?->update(['status' => 'lulus', 'promoted_at' => now()]);
                     $summary['graduated']++;
                 } elseif ($decision === 'mutasi') {
+                    $existingEnr = StudentEnrollment::where('student_id', $student->id)
+                        ->where('class_id', $sourceClass->id)
+                        ->latest('id')
+                        ->first();
+                    if ($existingEnr) {
+                        $existingEnr->update(['status' => 'mutasi', 'promoted_at' => now()]);
+                    } else {
+                        $fallbackYearId = AcademicYear::where('school_id', $student->school_id)->where('is_active', true)->value('id') ?? $targetYear->id;
+                        StudentEnrollment::updateOrCreate(
+                            ['academic_year_id' => $fallbackYearId, 'student_id' => $student->id],
+                            ['school_id' => $student->school_id, 'class_id' => $sourceClass->id, 'status' => 'mutasi', 'promoted_at' => now()]
+                        );
+                    }
                     $student->update([
                         'status' => 'pindah',
                         'current_class_id' => null,
                     ]);
-                    StudentEnrollment::where('student_id', $student->id)
-                        ->where('class_id', $sourceClass->id)
-                        ->latest('id')
-                        ->first()
-                        ?->update(['status' => 'mutasi', 'promoted_at' => now()]);
                     $summary['mutated']++;
                 }
             }

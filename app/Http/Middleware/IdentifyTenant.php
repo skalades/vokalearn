@@ -52,10 +52,6 @@ class IdentifyTenant
 
         $tenant->setSchool($school);
 
-        $tz = $school->timezone ?: 'Asia/Jakarta';
-        config(['app.timezone' => $tz]);
-        @date_default_timezone_set($tz);
-
         return $next($request);
     }
 }

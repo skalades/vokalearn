@@ -7,10 +7,10 @@
     $attRate = $totalStudents > 0 ? round(($hadirCount / $totalStudents) * 100) : 0;
 @endphp
 
-<x-app-layout title="Wali Kelas — Monitoring Presensi 2-Lapis">
+<x-app-layout title="Wali Kelas | Monitoring Presensi 2-Lapis">
     <x-page-header
         title="Dashboard Wali Kelas (Anti-Bolos 2-Lapis)"
-        :subtitle="'Kelas Perwalian: ' . ($selectedClass?->name ?? 'Belum ada kelas perwalian') . ($selectedClass?->major ? ' — ' . $selectedClass->major->name : '')"
+        :subtitle="'Kelas Perwalian: ' . ($selectedClass?->name ?? 'Belum ada kelas perwalian') . ($selectedClass?->major ? ' (' . $selectedClass->major->name . ')' : '')"
     >
         <form method="GET" action="{{ route('homeroom.dashboard') }}" class="flex flex-wrap items-center gap-2">
             @if($homeroomClasses->count() > 1)
@@ -69,7 +69,7 @@
 
             <div class="space-y-3 text-xs">
                 @forelse($pendingLeaves as $leave)
-                    <div class="p-3.5 rounded-2xl bg-[#F8FAF6] border border-slate-200/80 space-y-2.5">
+                    <div class="p-3.5 rounded-2xl bg-[#F3F6FB] border border-slate-200/80 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-extrabold text-slate-900 truncate">{{ $leave->student->user->name }}</span>
                             <x-badge :variant="$leave->gate_status" size="xs">{{ strtoupper($leave->gate_status) }}</x-badge>
@@ -130,15 +130,18 @@
                                 $timeline = $sessionTimelines->get($st->id, collect());
                                 $bkPoints = (int) ($disciplinePointsMap[$st->id] ?? 0);
                             @endphp
-                            <tr class="hover:bg-[#F8FAF6] transition-colors" data-search="{{ strtolower($st->user->name) }}" x-show="studentSearch === '' || $el.dataset.search.includes(studentSearch.toLowerCase())">
+                            <tr class="hover:bg-[#F3F6FB] transition-colors" data-search="{{ strtolower($st->user->name) }}" x-show="studentSearch === '' || $el.dataset.search.includes(studentSearch.toLowerCase())">
                                 <td class="px-4 py-3">
                                     <div class="flex items-center gap-2">
-                                        <p class="font-bold text-slate-900">{{ $st->user->name }}</p>
+                                        <a href="{{ route('homeroom.students.history', $st) }}" class="font-bold text-[#0B2D5C] hover:underline">{{ $st->user->name }}</a>
                                         @if($bkPoints > 0)
                                             <x-badge variant="warning" size="xs" :dot="false">{{ $bkPoints }} Poin</x-badge>
                                         @endif
                                     </div>
-                                    <p class="text-[10px] font-mono text-slate-400">NISN {{ $st->nisn }}</p>
+                                    <div class="flex items-center gap-2 mt-0.5">
+                                        <p class="text-[10px] font-mono text-slate-600">NISN {{ $st->nisn }}</p>
+                                        <a href="{{ route('homeroom.students.history', $st) }}" class="text-[11px] font-semibold text-[#0B2D5C] hover:underline">Riwayat &amp; Grafik</a>
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3">
                                     @if($att)

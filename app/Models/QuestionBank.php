@@ -27,6 +27,10 @@ class QuestionBank extends Model
         'review_notes',
     ];
 
+    protected $hidden = [
+        'correct_answer',
+    ];
+
     protected function casts(): array
     {
         return [

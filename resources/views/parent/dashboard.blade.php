@@ -1,4 +1,4 @@
-<x-app-layout title="Portal Orang Tua — VokaLearn">
+<x-app-layout title="Portal Orang Tua | VokaLearn">
     <x-page-header
         title="Portal Monitoring Orang Tua / Wali"
         subtitle="Pantau kehadiran harian 2-lapis, kedisiplinan, progres tugas, nilai akhir mapel, dan unduh rapor digital ananda."
@@ -61,13 +61,13 @@
                     </div>
                 @endif
 
-                <x-card :title="$st->user->name" :subtitle="($st->currentClass?->name ?? 'Alumni') . ' — ' . $st->major->name . ' (NISN: ' . $st->nisn . ')'">
+                <x-card :title="$st->user->name" :subtitle="($st->currentClass?->name ?? 'Alumni') . ' | ' . $st->major->name . ' (NISN: ' . $st->nisn . ')'">
                     <div class="grid lg:grid-cols-3 gap-5 text-xs">
                         <div>
                             <p class="font-extrabold text-[#0B2D5C] mb-2.5 uppercase tracking-wider text-[11px]">Presensi 7 Hari Terakhir</p>
                             <div class="space-y-2">
                                 @forelse($item['recent_attendances'] as $att)
-                                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAF6] border border-slate-200/70">
+                                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#F3F6FB] border border-slate-200/70">
                                         <span class="font-mono font-semibold text-slate-700">{{ $att->attendance_date->format('d/m/Y') }}</span>
                                         <x-badge :variant="$att->final_status" size="xs">{{ str_replace('_', ' ', $att->final_status) }}</x-badge>
                                     </div>
@@ -82,7 +82,7 @@
                             <div class="space-y-2.5">
                                 @forelse($item['grades'] as $g)
                                     @php $kktp = $g->courseClass->subject->kktp ?? 75; @endphp
-                                    <div class="p-2.5 rounded-xl bg-[#F8FAF6] border border-slate-200/70 space-y-1.5">
+                                    <div class="p-2.5 rounded-xl bg-[#F3F6FB] border border-slate-200/70 space-y-1.5">
                                         <div class="flex items-center justify-between gap-2">
                                             <span class="font-bold text-slate-800 truncate">{{ $g->courseClass->subject->name }}</span>
                                             <span class="font-extrabold font-mono {{ $g->numeric_score >= $kktp ? 'text-emerald-700' : 'text-rose-600' }}">{{ $g->numeric_score }}</span>
@@ -115,7 +115,7 @@
                             </div>
                             <div class="space-y-1.5">
                                 @foreach($item['submissions'] as $sub)
-                                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#F8FAF6] border border-slate-200/70">
+                                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#F3F6FB] border border-slate-200/70">
                                         <span class="truncate pr-2 font-medium text-slate-700">{{ $sub->assignment->title }}</span>
                                         <x-badge :variant="$sub->final_score !== null ? 'success' : 'info'" size="xs" :dot="false">{{ $sub->final_score ?? 'Terkirim' }}</x-badge>
                                     </div>

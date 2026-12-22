@@ -35,7 +35,7 @@ class NotifyOverdueAssignmentsCommand extends Command
                     ->where('is_remedial', false)
                     ->whereNotNull('due_at')
                     ->where('due_at', '<', now())
-                    ->whereHas('module', fn ($q) => $q->whereIn('course_class_id', $courseClasses->flatten()->pluck('id')))
+                    ->whereHas('module', fn ($q) => $q->whereIn('course_class_id', $courseClasses->flatten()->pluck('id'))->where('is_published', true))
                     ->get()
                     ->groupBy(fn (Assignment $a) => $a->module->courseClass->class_id);
 

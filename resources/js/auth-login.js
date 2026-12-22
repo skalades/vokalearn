@@ -1,4 +1,11 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const STUDENT_ID_PATTERN = /^[A-Za-z0-9._-]{4,30}$/;
+
+function isValidIdentifier(value) {
+    const trimmed = (value || '').trim();
+    if (trimmed === '') return false;
+    return trimmed.includes('@') ? EMAIL_PATTERN.test(trimmed) : STUDENT_ID_PATTERN.test(trimmed);
+}
 
 function prefersReducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -136,7 +143,7 @@ export function initLoginPage() {
         });
     }
 
-    const isEmailReady = () => Boolean(emailInput && EMAIL_PATTERN.test(emailInput.value.trim()));
+    const isEmailReady = () => Boolean(emailInput && isValidIdentifier(emailInput.value));
     const isPasswordReady = () => Boolean(passwordInput && passwordInput.value.length > 0);
 
     const syncReadinessUI = () => {
@@ -188,10 +195,13 @@ export function initLoginPage() {
         if (!emailInput) return '';
         const value = emailInput.value.trim();
         if (value === '') {
-            return allowEmpty ? '' : 'Masukkan alamat email sekolah Anda terlebih dahulu.';
+            return allowEmpty ? '' : 'Masukkan NIS/NISN siswa atau alamat email sekolah Anda terlebih dahulu.';
         }
-        if (!EMAIL_PATTERN.test(value)) {
+        if (value.includes('@') && !EMAIL_PATTERN.test(value)) {
             return 'Format email tidak valid. Contoh: nama@sekolah.vokalearn.id.';
+        }
+        if (!value.includes('@') && !STUDENT_ID_PATTERN.test(value)) {
+            return 'Masukkan NIS/NISN siswa (tanpa spasi) atau alamat email sekolah yang valid.';
         }
         return '';
     };

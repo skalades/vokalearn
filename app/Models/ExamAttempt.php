@@ -51,8 +51,13 @@ class ExamAttempt extends Model
     public function expiresAt(): Carbon
     {
         $minutes = (int) ($this->exam?->duration_minutes ?? 60);
+        $byDuration = $this->started_at->copy()->addMinutes($minutes);
 
-        return $this->started_at->copy()->addMinutes($minutes);
+        if ($this->exam?->end_at && $byDuration->gt($this->exam->end_at)) {
+            return $this->exam->end_at->copy();
+        }
+
+        return $byDuration;
     }
 
     public function isExpired(): bool

@@ -9,6 +9,7 @@
     'buttonText' => 'Pilih Berkas',
     'emptyText' => 'Belum ada berkas dipilih',
     'buttonVariant' => 'forest',
+    'multiple' => false,
 ])
 
 @php
@@ -44,6 +45,7 @@
             name="{{ $name }}"
             @if($accept) accept="{{ $accept }}" @endif
             @if($capture) capture="{{ $capture }}" @endif
+            @if($multiple) multiple @endif
             @if($compress) data-compress-image @endif
             class="sr-only"
         >

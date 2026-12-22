@@ -70,17 +70,27 @@ class DashboardController extends Controller
         ]);
 
         $student = Student::with('school', 'user')->findOrFail($data['student_id']);
+        if ($student->is_on_pkl) {
+            return back()->with('error', "Siswa {$student->user->name} sedang menjalani periode PKL aktif.");
+        }
+
         $tz = $student->school?->timezone ?: 'Asia/Jakarta';
         $today = now($tz);
         $dateStr = $today->toDateString();
+        $nextDateStr = $today->copy()->addDay()->toDateString();
         $arrivalAt = ! empty($data['arrival_time'])
             ? $today->copy()->setTimeFromTimeString($data['arrival_time'])
             : $today;
 
         $attendance = SchoolAttendance::where('school_id', $student->school_id)
             ->where('student_id', $student->id)
-            ->whereDate('attendance_date', $dateStr)
+            ->where('attendance_date', '>=', $dateStr)
+            ->where('attendance_date', '<', $nextDateStr)
             ->first();
+
+        if ($attendance && in_array($attendance->gate_status, ['izin', 'sakit'], true) && $attendance->approval_status === 'approved') {
+            return back()->with('error', "Siswa {$student->user->name} sudah berstatus {$attendance->gate_status} yang disetujui hari ini.");
+        }
 
         $payload = [
             'checkin_at' => $attendance?->checkin_at ?? $arrivalAt,
@@ -100,14 +110,19 @@ class DashboardController extends Controller
 
         $points = (int) ($data['points'] ?? 5);
         if ($points > 0) {
-            DisciplineRecord::create([
-                'student_id' => $student->id,
-                'recorded_by' => auth()->id(),
-                'record_date' => $dateStr,
-                'category' => 'terlambat',
-                'points' => $points,
-                'notes' => "Dicatat Piket gerbang ({$arrivalAt->format('H:i')}): {$data['notes']}",
-            ]);
+            DisciplineRecord::firstOrCreate(
+                [
+                    'school_id' => $student->school_id,
+                    'student_id' => $student->id,
+                    'record_date' => $dateStr,
+                    'category' => 'terlambat',
+                ],
+                [
+                    'recorded_by' => auth()->id(),
+                    'points' => $points,
+                    'notes' => "Dicatat Piket gerbang ({$arrivalAt->format('H:i')}): {$data['notes']}",
+                ]
+            );
         }
 
         $reconciliation->reconcileDailyStatus($student, $today);

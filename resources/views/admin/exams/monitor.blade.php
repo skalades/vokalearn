@@ -1,4 +1,4 @@
-<x-app-layout :title="'Pantau Panitia — ' . $exam->title">
+<x-app-layout :title="'Pantau Panitia | ' . $exam->title">
     <x-page-header
         title="Monitoring Pengawas CBT (Panitia)"
         :subtitle="$exam->title . ' • ' . ($exam->courseClass?->subject?->name ?? '-') . ' (' . ($exam->courseClass?->schoolClass?->name ?? '-') . ')'"

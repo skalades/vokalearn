@@ -45,7 +45,7 @@
                 Masuk ke Portal
             </h1>
             <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
-                Gunakan akun email sekolah terdaftar untuk mengakses VokaLearn.
+                Siswa dapat masuk dengan NIS atau NISN. Guru dan staf menggunakan email sekolah.
             </p>
         </div>
 
@@ -107,7 +107,7 @@
 
             <div>
                 <label for="email" class="block text-sm font-bold text-[#0B2D5C] mb-1.5">
-                    Email Sekolah
+                    NIS / NISN atau Email Sekolah
                 </label>
                 <div class="relative group">
                     <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500 group-focus-within:text-[#0B2D5C] transition-colors duration-150">
@@ -118,17 +118,17 @@
                     </span>
                     <input
                         id="email"
-                        type="email"
+                        type="text"
                         name="email"
                         value="{{ old('email') }}"
                         required
                         @unless($hasAuthError) autofocus @endunless
-                        inputmode="email"
-                        autocomplete="email"
+                        inputmode="text"
+                        autocomplete="username"
                         autocapitalize="none"
                         spellcheck="false"
-                        placeholder="nama@sekolah.vokalearn.id"
-                        data-default-placeholder="nama@sekolah.vokalearn.id"
+                        placeholder="0077127165 atau nama@sekolah.id"
+                        data-default-placeholder="0077127165 atau nama@sekolah.id"
                         aria-describedby="{{ $emailDescribedBy }}"
                         @if($emailError) aria-invalid="true" @endif
                         class="w-full min-h-[46px] touch-manipulation rounded-xl border {{ $emailError ? 'border-rose-600 bg-rose-50/40' : 'border-slate-500 bg-white' }} pl-10 pr-3.5 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 transition-colors duration-150 focus:border-[#0B2D5C] focus:outline-2 focus:outline-offset-2 focus:outline-[#0B2D5C]"
@@ -154,10 +154,10 @@
                 </p>
                 <p
                     id="email-helper"
-                    data-default-helper="Satu akun untuk Siswa, Guru, Wali Kelas, Orang Tua, dan Staf."
+                    data-default-helper="Siswa cukup ketik NIS atau NISN. Guru, Wali Kelas, Orang Tua, dan Staf tetap pakai email."
                     class="{{ $emailError ? 'hidden' : '' }} mt-1.5 text-[13px] text-slate-600 leading-snug"
                 >
-                    Satu akun untuk Siswa, Guru, Wali Kelas, Orang Tua, dan Staf.
+                    Siswa cukup ketik NIS atau NISN. Guru, Wali Kelas, Orang Tua, dan Staf tetap pakai email.
                 </p>
             </div>
 
@@ -258,7 +258,7 @@
             >
                 <p class="font-bold text-[#0B2D5C]">Bantuan Akses Akun</p>
                 <p class="mt-1">
-                    Reset kata sandi, pembaruan email sekolah, atau aktivasi akun dilakukan melalui Admin Sekolah atau Operator IT di sekolah Anda.
+                    Siswa dapat masuk dengan NIS atau NISN. Reset kata sandi, cek NIS/NISN, atau aktivasi akun dilakukan melalui Admin Sekolah atau Wali Kelas.
                 </p>
             </div>
 

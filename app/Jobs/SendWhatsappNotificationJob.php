@@ -27,6 +27,6 @@ class SendWhatsappNotificationJob implements ShouldQueue
             return;
         }
 
-        $gateway->dispatchNow($log);
+        $gateway->dispatchNow($log, throwOnFailure: true);
     }
 }

@@ -1,4 +1,4 @@
-<div @if($autoRefresh) wire:poll.5s @endif class="space-y-5">
+<div @if($autoRefresh) wire:poll.5s.visible @endif class="space-y-5">
     <!-- Header Kontrol Pengawas -->
     <x-card class="!p-4 sm:!p-5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -44,7 +44,7 @@
                 </x-button>
 
                 <a href="{{ route($exportRoute, ['exam' => $exam, 'format' => 'xlsx']) }}"
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B2D5C] text-[#FBBF24] text-xs font-extrabold hover:bg-[#123d35] transition-colors">
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B2D5C] text-[#FBBF24] text-xs font-extrabold hover:bg-[#123E7A] transition-colors">
                     Ekspor .XLSX
                 </a>
                 <a href="{{ route($exportRoute, ['exam' => $exam, 'format' => 'csv']) }}"

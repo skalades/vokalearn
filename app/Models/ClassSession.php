@@ -25,6 +25,10 @@ class ClassSession extends Model
         'verified_by',
     ];
 
+    protected $hidden = [
+        'qr_token',
+    ];
+
     protected function casts(): array
     {
         return [

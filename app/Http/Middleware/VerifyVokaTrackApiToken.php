@@ -21,9 +21,25 @@ class VerifyVokaTrackApiToken
 
         if (! $request->isMethodSafe()) {
             $webhookSecret = (string) config('vokalearn.vokatrack.webhook_secret', '');
+            if (app()->isProduction() && $webhookSecret === '') {
+                return response()->json([
+                    'message' => 'VokaTrack webhook secret is not configured.',
+                ], 503);
+            }
+
             if ($webhookSecret !== '') {
+                $timestamp = (string) $request->header('X-VokaTrack-Timestamp', '');
+                if ($timestamp !== '' && (! ctype_digit($timestamp) || abs(now()->timestamp - (int) $timestamp) > 300)) {
+                    return response()->json([
+                        'message' => 'Expired VokaTrack webhook timestamp.',
+                    ], 401);
+                }
+
                 $signature = (string) $request->header('X-VokaTrack-Signature', '');
-                $computed = hash_hmac('sha256', (string) $request->getContent(), $webhookSecret);
+                $rawPayload = $timestamp !== ''
+                    ? "{$timestamp}.".(string) $request->getContent()
+                    : (string) $request->getContent();
+                $computed = hash_hmac('sha256', $rawPayload, $webhookSecret);
                 if ($signature === '' || ! hash_equals($computed, $signature)) {
                     return response()->json([
                         'message' => 'Invalid VokaTrack webhook signature.',
