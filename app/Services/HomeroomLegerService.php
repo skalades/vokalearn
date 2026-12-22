@@ -941,6 +941,21 @@ class HomeroomLegerService
             ];
         }
 
+        // Drop empty duplicate semester tabs (e.g. stray 2026/2027 Ganjil seeder tab with 0 grades)
+        // when a real scored tab already exists for the same semester (ganjil/genap).
+        $scoredSemesters = collect($tabs)
+            ->filter(fn (array $t) => ($t['grades_count'] ?? 0) > 0)
+            ->pluck('semester')
+            ->unique()
+            ->all();
+
+        if (! empty($scoredSemesters)) {
+            $tabs = array_values(array_filter(
+                $tabs,
+                fn (array $t) => ($t['grades_count'] ?? 0) > 0 || ! in_array($t['semester'], $scoredSemesters, true)
+            ));
+        }
+
         return $tabs;
     }
 
