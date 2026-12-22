@@ -942,10 +942,83 @@ class RaporController extends Controller
 
         app(RaportLegerSyncService::class)->syncMasterWorkbookIfApplicable((int) $school->id);
 
-        return back()->with(
-            'success',
-            "Impor {$stats['files_processed']} berkas selesai: {$stats['grades_imported']} nilai mapel terkunci, {$stats['report_cards_synced']} rapor tersinkronisasi, dan {$stats['ekskul_matched']} nilai ekskul diperbarui."
+        $targets = collect($stats['imported_targets'] ?? []);
+        $message = "Impor {$stats['files_processed']} berkas selesai: {$stats['grades_imported']} nilai mapel terkunci, {$stats['report_cards_synced']} rapor tersinkronisasi, dan {$stats['ekskul_matched']} nilai ekskul diperbarui.";
+
+        if (! empty($stats['academic_years_touched'])) {
+            $yearsText = implode(', ', array_map(fn ($y) => ucfirst($y), $stats['academic_years_touched']));
+            $message .= " Periode terdeteksi: {$yearsText}.";
+        }
+
+        if ($targets->isNotEmpty()) {
+            $preview = $targets->take(3)
+                ->map(fn (array $t) => "{$t['subject']} ({$t['class']})")
+                ->implode(', ');
+            $extra = $targets->count() > 3 ? ' (+'.($targets->count() - 3).' lainnya)' : '';
+            $message .= " Mapel: {$preview}{$extra}.";
+
+            $firstTarget = $targets->first();
+
+            return redirect()
+                ->route('homeroom.rapor.index', [
+                    'class_id' => $firstTarget['class_id'],
+                    'academic_year_id' => $firstTarget['academic_year_id'],
+                ])
+                ->with('success', $message);
+        }
+
+        return back()->with('success', $message);
+    }
+
+    public function migrateCourseClassPeriod(
+        Request $request,
+        CourseClass $courseClass,
+        SubjectGradeSheetImportService $importer
+    ): RedirectResponse {
+        $user = auth()->user();
+        $courseClass->loadMissing(['schoolClass', 'academicYear', 'subject']);
+
+        abort_unless((int) $courseClass->school_id === (int) $user->school_id, 403);
+        if ($user->role !== 'admin-sekolah') {
+            $teacher = $user->teacher;
+            abort_unless(
+                $teacher && $courseClass->schoolClass && (int) $courseClass->schoolClass->homeroom_teacher_id === (int) $teacher->id,
+                403,
+                'Anda hanya berwenang memindahkan nilai kelas perwalian Anda.'
+            );
+        }
+
+        $validated = $request->validate([
+            'target_academic_year_id' => ['required', 'integer', 'exists:academic_years,id'],
+        ]);
+
+        $targetYear = AcademicYear::withoutGlobalScopes()
+            ->where('school_id', $user->school_id)
+            ->findOrFail((int) $validated['target_academic_year_id']);
+
+        if ((int) $targetYear->id === (int) $courseClass->academic_year_id) {
+            return back()->with('error', 'Tahun ajaran tujuan sama dengan periode asal.');
+        }
+
+        $res = $importer->migrateCourseClassToAcademicYear(
+            source: $courseClass,
+            targetYear: $targetYear,
+            actorId: $user->id
         );
+
+        app(RaportLegerSyncService::class)->syncMasterWorkbookIfApplicable((int) $user->school_id);
+
+        $mergeNote = $res['merged_existing'] ? ' (digabung ke mapel yang sudah ada di periode tujuan)' : '';
+
+        return redirect()
+            ->route('homeroom.rapor.index', [
+                'class_id' => $courseClass->class_id,
+                'academic_year_id' => $targetYear->id,
+            ])
+            ->with(
+                'success',
+                "Migrasi berhasil: {$res['subject_name']} kelas {$res['class_name']} dipindahkan dari {$res['source_label']} ke {$res['target_label']} ({$res['grades_moved']} nilai dipindahkan, {$res['report_cards_synced']} rapor disinkronkan){$mergeNote}."
+            );
     }
 
     public function downloadImportTemplate(Request $request, string $type): BinaryFileResponse

@@ -179,6 +179,7 @@ class SubjectGradeSheetImportService
             'ekskul_matched' => 0,
             'ekskul_unmatched_other_majors' => 0,
             'academic_years_touched' => [],
+            'imported_targets' => [],
             'cleaning_notes' => $parsed['cleaning_notes'],
         ];
 
@@ -258,6 +259,16 @@ class SubjectGradeSheetImportService
                             'is_active' => true,
                         ]);
                     }
+
+                    $targetKey = "{$academicYear->id}|{$schoolClass->id}|{$subject->id}";
+                    $stats['imported_targets'][$targetKey] = [
+                        'subject' => $subject->name,
+                        'class' => $schoolClass->name,
+                        'class_id' => $schoolClass->id,
+                        'academic_year_id' => $academicYear->id,
+                        'academic_year' => $yearName,
+                        'semester' => $semester,
+                    ];
                 } else {
                     $stats['roster_templates_synced']++;
                 }
@@ -395,6 +406,7 @@ class SubjectGradeSheetImportService
             $stats['teachers_synced'] = count($touchedTeacherIds);
             $stats['subjects_synced'] = count($touchedSubjectIds);
             $stats['academic_years_touched'] = array_keys($touchedAcademicYears);
+            $stats['imported_targets'] = array_values($stats['imported_targets']);
 
             $this->audit->record(
                 action: 'rapor.subject_sheets_imported',
@@ -414,6 +426,151 @@ class SubjectGradeSheetImportService
         });
 
         return $stats;
+    }
+
+    /**
+     * Move a CourseClass and all of its SubjectFinalGrade rows to another AcademicYear.
+     * Merges safely if the destination AcademicYear already has a CourseClass for the same class & subject.
+     *
+     * @return array{grades_moved: int, report_cards_synced: int, merged_existing: bool, subject_name: string, class_name: string, source_label: string, target_label: string}
+     */
+    public function migrateCourseClassToAcademicYear(
+        CourseClass $source,
+        AcademicYear $targetYear,
+        ?int $actorId = null
+    ): array {
+        $source->loadMissing(['school', 'schoolClass', 'academicYear', 'subject', 'teacher']);
+        $school = $source->school;
+        $schoolClass = $source->schoolClass;
+        $sourceYear = $source->academicYear;
+        $subject = $source->subject;
+
+        if (! $school || ! $schoolClass || ! $sourceYear || ! $subject) {
+            throw new \InvalidArgumentException('Data kelas mapel tidak lengkap untuk dimigrasi.');
+        }
+
+        if ((int) $sourceYear->id === (int) $targetYear->id) {
+            throw new \InvalidArgumentException('Tahun ajaran tujuan harus berbeda dari tahun ajaran asal.');
+        }
+
+        if ((int) $targetYear->school_id !== (int) $school->id) {
+            throw new \InvalidArgumentException('Tahun ajaran tujuan tidak sesuai dengan sekolah.');
+        }
+
+        $result = [
+            'grades_moved' => 0,
+            'report_cards_synced' => 0,
+            'merged_existing' => false,
+            'subject_name' => $subject->name,
+            'class_name' => $schoolClass->name,
+            'source_label' => "{$sourceYear->name} (".ucfirst($sourceYear->semester).')',
+            'target_label' => "{$targetYear->name} (".ucfirst($targetYear->semester).')',
+        ];
+
+        DB::transaction(function () use ($source, $school, $schoolClass, $sourceYear, $targetYear, $subject, $actorId, &$result) {
+            $sourceGrades = SubjectFinalGrade::withoutGlobalScopes()
+                ->with('student')
+                ->where('course_class_id', $source->id)
+                ->where('academic_year_id', $sourceYear->id)
+                ->get();
+
+            $existingDest = CourseClass::withoutGlobalScopes()
+                ->where('school_id', $school->id)
+                ->where('academic_year_id', $targetYear->id)
+                ->where('class_id', $schoolClass->id)
+                ->where('subject_id', $subject->id)
+                ->where('id', '!=', $source->id)
+                ->first();
+
+            if ($existingDest) {
+                $result['merged_existing'] = true;
+                if ($source->teacher_id && ! $existingDest->teacher_id) {
+                    $existingDest->update(['teacher_id' => $source->teacher_id]);
+                }
+
+                foreach ($sourceGrades as $grade) {
+                    SubjectFinalGrade::withoutGlobalScopes()->updateOrCreate(
+                        [
+                            'course_class_id' => $existingDest->id,
+                            'academic_year_id' => $targetYear->id,
+                            'student_id' => $grade->student_id,
+                        ],
+                        [
+                            'school_id' => $school->id,
+                            'formative_score' => $grade->formative_score,
+                            'summative_score' => $grade->summative_score,
+                            'pts_score' => $grade->pts_score,
+                            'pas_score' => $grade->pas_score,
+                            'attendance_score' => $grade->attendance_score,
+                            'numeric_score' => $grade->numeric_score,
+                            'competency_strength' => $grade->competency_strength,
+                            'competency_guidance' => $grade->competency_guidance,
+                            'competency_description' => $grade->competency_description,
+                            'status' => $grade->status,
+                            'submitted_at' => $grade->submitted_at ?? now(),
+                            'locked_by' => $grade->locked_by ?? $actorId,
+                            'locked_at' => $grade->locked_at ?? now(),
+                        ]
+                    );
+                    $result['grades_moved']++;
+                }
+
+                SubjectFinalGrade::withoutGlobalScopes()
+                    ->where('course_class_id', $source->id)
+                    ->where('academic_year_id', $sourceYear->id)
+                    ->delete();
+
+                $source->delete();
+            } else {
+                $source->update(['academic_year_id' => $targetYear->id]);
+
+                $result['grades_moved'] = SubjectFinalGrade::withoutGlobalScopes()
+                    ->where('course_class_id', $source->id)
+                    ->where('academic_year_id', $sourceYear->id)
+                    ->update(['academic_year_id' => $targetYear->id]);
+            }
+
+            foreach ($sourceGrades as $grade) {
+                $student = $grade->student;
+                if (! $student) {
+                    continue;
+                }
+
+                StudentEnrollment::withoutGlobalScopes()->updateOrCreate(
+                    [
+                        'academic_year_id' => $targetYear->id,
+                        'student_id' => $student->id,
+                    ],
+                    [
+                        'school_id' => $school->id,
+                        'class_id' => $schoolClass->id,
+                        'status' => 'aktif',
+                    ]
+                );
+
+                $this->upsertStudentReportCard($school, $targetYear, $schoolClass, $student, 'Garut', null);
+                $result['report_cards_synced']++;
+            }
+
+            $this->audit->record(
+                action: 'rapor.course_class_migrated',
+                model: $schoolClass,
+                oldValues: [
+                    'academic_year' => $result['source_label'],
+                    'subject' => $subject->name,
+                ],
+                newValues: [
+                    'academic_year' => $result['target_label'],
+                    'subject' => $subject->name,
+                    'grades_moved' => $result['grades_moved'],
+                    'report_cards_synced' => $result['report_cards_synced'],
+                    'merged_existing' => $result['merged_existing'],
+                ],
+                schoolId: $school->id
+            );
+        });
+
+        return $result;
     }
 
     /**

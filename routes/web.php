@@ -210,6 +210,7 @@ Route::middleware(['auth', 'role:wali-kelas'])->prefix('wali-kelas')->name('home
     Route::get('/rapor/template-nilai/{type}', [RaporController::class, 'downloadImportTemplate'])->whereIn('type', ['mapel', 'ekskul'])->name('rapor.import-template');
     Route::get('/rapor/export-setoran-nilai', [RaporController::class, 'exportGradeSubmissions'])->name('rapor.export-submissions');
     Route::get('/rapor/export-setoran-nilai/{courseClass}', [RaporController::class, 'exportCourseClassGrades'])->name('rapor.export-submission-sheet');
+    Route::post('/rapor/migrasi-mapel/{courseClass}', [RaporController::class, 'migrateCourseClassPeriod'])->name('rapor.migrate-course-class');
     Route::post('/rapor/tanda-tangan', [RaporController::class, 'updateSignatures'])->name('rapor.signatures.update');
     Route::put('/rapor/{reportCard}', [RaporController::class, 'update'])->name('rapor.update');
     Route::post('/rapor/{reportCard}/publish', [RaporController::class, 'publish'])->name('rapor.publish');

@@ -298,43 +298,123 @@
                 </div>
             </x-card>
 
-            <x-card title="Status Setoran Nilai Guru Mapel" :noPadding="true">
-                @if($schoolClass && $activeYear && $courseClasses->isNotEmpty())
-                    <x-slot:headerActions>
-                        <a href="{{ route('homeroom.rapor.export-submissions', ['class_id' => $schoolClass->id, 'academic_year_id' => $activeYear->id]) }}"
-                           class="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF2FA] hover:bg-[#D7E6F5] border border-[#647894] text-xs font-bold text-[#0B2D5C] transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
-                            Export Excel
-                        </a>
-                    </x-slot:headerActions>
+            <div x-data="{
+                    migrateOpen: false,
+                    migrateUrl: '',
+                    migrateSubject: '',
+                    migrateSourceYear: '{{ $activeYear ? e($activeYear->name . ' (' . ucfirst($activeYear->semester) . ')') : '' }}',
+                    openMigrate(url, subject) {
+                        this.migrateUrl = url;
+                        this.migrateSubject = subject;
+                        this.migrateOpen = true;
+                    },
+                    closeMigrate() {
+                        this.migrateOpen = false;
+                    }
+                 }"
+                 @keydown.escape.window="if (migrateOpen) closeMigrate()">
+                <x-card title="Status Setoran Nilai Guru Mapel" :noPadding="true">
+                    @if($schoolClass && $activeYear && $courseClasses->isNotEmpty())
+                        <x-slot:headerActions>
+                            <a href="{{ route('homeroom.rapor.export-submissions', ['class_id' => $schoolClass->id, 'academic_year_id' => $activeYear->id]) }}"
+                               class="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF2FA] hover:bg-[#D7E6F5] border border-[#647894] text-xs font-bold text-[#0B2D5C] transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                                Export Excel
+                            </a>
+                        </x-slot:headerActions>
+                    @endif
+                    <div class="divide-y divide-slate-200 text-xs">
+                        @forelse($courseClasses as $cc)
+                            <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5 hover:bg-[#F3F6FB]/60 transition-colors">
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-bold text-slate-900">{{ $cc->subject->name }}</p>
+                                    <p class="text-xs text-slate-600">Guru: {{ $cc->teacher->user->name }}</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                    <x-badge :variant="$cc->locked_count > 0 ? 'locked' : 'warning'" size="xs" class="shrink-0">
+                                        {{ $cc->locked_count > 0 ? "Terkunci ({$cc->locked_count} siswa)" : 'Belum Setor' }}
+                                    </x-badge>
+                                    <a href="{{ route('homeroom.rapor.export-submission-sheet', $cc) }}"
+                                       title="Export nilai {{ $cc->subject->name }} ke Excel (.xlsx)"
+                                       aria-label="Export nilai {{ $cc->subject->name }} ke Excel"
+                                       class="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-[#EBF2FA] border border-[#647894] text-[11px] font-bold text-[#0B2D5C] transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                                        Excel
+                                    </a>
+                                    @if($academicYears->count() > 1)
+                                        <button type="button"
+                                                @click="openMigrate(@js(route('homeroom.rapor.migrate-course-class', $cc)), @js($cc->subject->name))"
+                                                title="Pindahkan nilai {{ $cc->subject->name }} ke tahun ajaran / semester lain"
+                                                aria-label="Pindahkan {{ $cc->subject->name }} ke tahun ajaran lain"
+                                                class="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-500 text-[11px] font-bold text-amber-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+                                            Pindah
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
+                        @empty
+                            <div class="p-4 sm:p-5">
+                                <x-empty-state title="Tidak ada mapel aktif pada tahun ajaran ini" description="Pilih tahun ajaran lain pada dropdown di atas untuk melihat rapor historis siswa." />
+                            </div>
+                        @endforelse
+                    </div>
+                </x-card>
+
+                @if($academicYears->count() > 1)
+                    <div data-alpine-dialog="true"
+                         x-show="migrateOpen"
+                         x-cloak
+                         role="dialog"
+                         aria-modal="true"
+                         aria-labelledby="migrate-period-title"
+                         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]">
+                        <div @click.outside="closeMigrate()"
+                             class="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+                            <div class="px-5 py-4 bg-[#0B2D5C] text-white flex items-center justify-between gap-3">
+                                <h3 id="migrate-period-title" class="text-sm font-extrabold">Migrasi Tahun Ajaran / Semester</h3>
+                                <button type="button" @click="closeMigrate()" aria-label="Tutup dialog" class="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/10">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                            <form :action="migrateUrl" method="POST" class="p-5 space-y-4 text-xs">
+                                @csrf
+                                <div class="space-y-1">
+                                    <p class="text-slate-600">Mata Pelajaran</p>
+                                    <p class="text-sm font-extrabold text-[#0B2D5C]" x-text="migrateSubject"></p>
+                                    <p class="text-slate-600">Dari periode: <span class="font-bold text-slate-900" x-text="migrateSourceYear"></span></p>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label for="target_academic_year_id" class="block font-bold text-slate-800">Pindahkan ke Tahun Ajaran / Semester Tujuan</label>
+                                    <select id="target_academic_year_id"
+                                            name="target_academic_year_id"
+                                            required
+                                            class="w-full min-h-[42px] rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0B2D5C]">
+                                        @foreach($academicYears as $ay)
+                                            @if(!$activeYear || (int) $ay->id !== (int) $activeYear->id)
+                                                <option value="{{ $ay->id }}">{{ $ay->name }} ({{ ucfirst($ay->semester) }})</option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <p class="text-[11px] leading-relaxed text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                                    Semua nilai mapel ini akan dipindahkan ke periode tujuan. Jika mapel yang sama sudah ada di periode tujuan, nilainya akan digabungkan dan rapor otomatis disinkronkan.
+                                </p>
+                                <div class="flex items-center justify-end gap-2 pt-1">
+                                    <button type="button"
+                                            @click="closeMigrate()"
+                                            class="min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50">
+                                        Batal
+                                    </button>
+                                    <x-button type="submit" variant="primary" size="sm" class="min-h-[40px] px-4">
+                                        Migrasi Sekarang
+                                    </x-button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
                 @endif
-                <div class="divide-y divide-slate-200 text-xs">
-                    @forelse($courseClasses as $cc)
-                        <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 hover:bg-[#F3F6FB]/60 transition-colors">
-                            <div class="min-w-0">
-                                <p class="font-bold text-slate-900">{{ $cc->subject->name }}</p>
-                                <p class="text-xs text-slate-600">Guru: {{ $cc->teacher->user->name }}</p>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <x-badge :variant="$cc->locked_count > 0 ? 'locked' : 'warning'" size="xs" class="shrink-0">
-                                    {{ $cc->locked_count > 0 ? "Terkunci ({$cc->locked_count} siswa)" : 'Belum Setor' }}
-                                </x-badge>
-                                <a href="{{ route('homeroom.rapor.export-submission-sheet', $cc) }}"
-                                   title="Export nilai {{ $cc->subject->name }} ke Excel (.xlsx)"
-                                   aria-label="Export nilai {{ $cc->subject->name }} ke Excel"
-                                   class="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-[#EBF2FA] border border-[#647894] text-[11px] font-bold text-[#0B2D5C] transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
-                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
-                                    Excel
-                                </a>
-                            </div>
-                        </div>
-                    @empty
-                        <div class="p-4 sm:p-5">
-                            <x-empty-state title="Tidak ada mapel aktif pada tahun ajaran ini" description="Pilih tahun ajaran lain pada dropdown di atas untuk melihat rapor historis siswa." />
-                        </div>
-                    @endforelse
-                </div>
-            </x-card>
+            </div>
         </div>
 
         <x-card title="Rapor Digital Siswa (Kurikulum Merdeka SMK)" :noPadding="true">
