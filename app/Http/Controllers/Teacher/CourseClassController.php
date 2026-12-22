@@ -48,7 +48,7 @@ class CourseClassController extends Controller
 
         $students = Student::with('user')
             ->where('current_class_id', $courseClass->class_id)
-            ->where('status', 'aktif')
+            ->active()
             ->get();
 
         $objectives = LearningObjective::where('subject_id', $courseClass->subject_id)->get();
@@ -512,7 +512,7 @@ class CourseClassController extends Controller
     public function recalculateGrades(CourseClass $courseClass, GradeCalculationService $calc): RedirectResponse
     {
         $this->authorize('manage', $courseClass);
-        $activeCount = Student::where('current_class_id', $courseClass->class_id)->where('status', 'aktif')->count();
+        $activeCount = Student::where('current_class_id', $courseClass->class_id)->active()->count();
         if ($activeCount > 50) {
             RecalculateCourseGradesJob::dispatch($courseClass->id, $courseClass->school_id);
 

@@ -82,7 +82,18 @@ class HomeroomLegerWorkbookTest extends TestCase
             ->assertSee('Anang Safari, M.Pd.')
             ->assertSee('AFRA YAZID ILMANY');
 
-        // Switching to Rekap Lintas Tingkat (sheet=rekap) shows cross-grade averages & ranks
+        // Deactivating a student account (e.g. demo Raka Maulana PKL via Admin Nonaktifkan) hides them from Buku Leger
+        $rakaUser = User::where('email', 'siswapkl@smkn2garut.vokalearn.id')->firstOrFail();
+        $rakaUser->update(['is_active' => false]);
+
+        $this->actingAs($this->herdi)
+            ->get(route('homeroom.leger.index', ['class_id' => $this->xiiGp1->id]))
+            ->assertOk()
+            ->assertDontSee('Raka Maulana (PKL)')
+            ->assertDontSee('ALBAR PRAYOGA')
+            ->assertSee('AFRA YAZID ILMANY');
+
+        // Switching to Rekap Lintas Tingkat (sheet=rekap) shows cross-grade averages & ranks without deactivated students
         $this->actingAs($this->herdi)
             ->get(route('homeroom.leger.index', [
                 'class_id' => $this->xiiGp1->id,
@@ -90,6 +101,7 @@ class HomeroomLegerWorkbookTest extends TestCase
             ]))
             ->assertOk()
             ->assertSee('Rekapitulasi Rata-Rata Lintas Tingkat')
+            ->assertDontSee('Raka Maulana (PKL)')
             ->assertSee('AFRA YAZID ILMANY');
     }
 

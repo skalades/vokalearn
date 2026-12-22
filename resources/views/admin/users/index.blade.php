@@ -219,6 +219,7 @@
                 <select name="status" class="rounded-xl border border-slate-300 px-2.5 py-1.5">
                     <option value="">Semua Status</option>
                     <option value="aktif" @selected(request('status') === 'aktif')>Aktif</option>
+                    <option value="nonaktif" @selected(request('status') === 'nonaktif')>Akun Nonaktif</option>
                     <option value="lulus" @selected(request('status') === 'lulus')>Lulus (Alumni)</option>
                     <option value="pindah" @selected(request('status') === 'pindah')>Pindah</option>
                     <option value="keluar" @selected(request('status') === 'keluar')>Keluar</option>
@@ -273,9 +274,13 @@
                             <td class="px-4 py-3">{{ $st->currentClass?->name ?? '-' }} ({{ $st->major->code }})</td>
                             <td class="px-4 py-3 font-mono">{{ $st->parent_phone_wa ?? '-' }}</td>
                             <td class="px-4 py-3">
-                                <x-badge :variant="$st->is_on_pkl ? 'sedang_pkl' : $st->status">
-                                    {{ $st->is_on_pkl ? 'Sedang PKL' : ucfirst($st->status) }}
-                                </x-badge>
+                                @if(! $st->user->is_active)
+                                    <x-badge variant="nonaktif">Nonaktif</x-badge>
+                                @else
+                                    <x-badge :variant="$st->is_on_pkl ? 'sedang_pkl' : $st->status">
+                                        {{ $st->is_on_pkl ? 'Sedang PKL' : ucfirst($st->status) }}
+                                    </x-badge>
+                                @endif
                             </td>
                             <td class="px-4 py-3 text-right space-y-1">
                                 <form action="{{ route('admin.users.toggle', $st->user) }}" method="POST">
@@ -288,6 +293,10 @@
                                         <x-button type="submit" size="xs" variant="danger-outline">Reset Wajah</x-button>
                                     </form>
                                 @endif
+                                <form action="{{ route('admin.users.destroy', $st->user) }}" method="POST" onsubmit="return confirm('Hapus akun siswa {{ $st->user->name }}?')">
+                                    @csrf @method('DELETE')
+                                    <x-button type="submit" size="xs" variant="danger-outline">Hapus</x-button>
+                                </form>
                             </td>
                         </tr>
                     @endforeach

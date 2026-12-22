@@ -84,7 +84,7 @@ class ExamCommitteeService
 
         $studentCountsByClass = $classIds !== []
             ? Student::whereIn('current_class_id', $classIds)
-                ->where('status', 'aktif')
+                ->active()
                 ->selectRaw('current_class_id, count(*) as total')
                 ->groupBy('current_class_id')
                 ->pluck('total', 'current_class_id')

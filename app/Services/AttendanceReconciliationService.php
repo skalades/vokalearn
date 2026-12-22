@@ -572,7 +572,7 @@ class AttendanceReconciliationService
 
         Student::withoutGlobalScopes()
             ->where('school_id', $school->id)
-            ->where('status', 'aktif')
+            ->active()
             ->with('user')
             ->chunkById(100, function ($students) use ($school, $date, $endOfDay, $scheduledByClassId, &$processed) {
                 $studentIds = $students->pluck('id');

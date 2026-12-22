@@ -31,7 +31,7 @@ class DashboardController extends Controller
         $today = $request->input('date', now()->toDateString());
 
         $students = $selectedClass
-            ? Student::with('user')->where('current_class_id', $selectedClass->id)->where('status', 'aktif')->get()
+            ? Student::with('user')->where('current_class_id', $selectedClass->id)->active()->get()
             : collect();
 
         $studentIds = $students->pluck('id');

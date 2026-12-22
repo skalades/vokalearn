@@ -15,13 +15,13 @@ class PromotionController extends Controller
 {
     public function index(Request $request): View
     {
-        $classes = SchoolClass::with('major')->withCount(['students' => fn ($q) => $q->where('status', 'aktif')])
+        $classes = SchoolClass::with('major')->withCount(['students' => fn ($q) => $q->active()])
             ->orderBy('grade_level')
             ->orderBy('name')
             ->get();
 
         $selectedClass = $request->integer('source_class_id')
-            ? SchoolClass::with(['major', 'students' => fn ($q) => $q->where('status', 'aktif')->with('user')])->find($request->integer('source_class_id'))
+            ? SchoolClass::with(['major', 'students' => fn ($q) => $q->active()->with('user')])->find($request->integer('source_class_id'))
             : null;
 
         return view('admin.promotions.index', [

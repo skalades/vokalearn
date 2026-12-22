@@ -35,7 +35,7 @@ class ExamProctorService
 
         $enrolledStudents = Student::with('user')
             ->where('current_class_id', $exam->courseClass->class_id)
-            ->where('status', 'aktif')
+            ->active()
             ->get();
 
         $attempts = ExamAttempt::with('student.user')

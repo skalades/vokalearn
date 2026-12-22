@@ -285,12 +285,15 @@ class RaportLegerImportService
                 $parentId = $this->resolveOrCreateParentUser($school, $stData, $existingStudent, $hashedDefaultPassword);
 
                 if ($existingStudent) {
-                    $existingStudent->user?->update(['name' => $stData['name']]);
+                    $existingStudent->user?->update([
+                        'name' => $stData['name'],
+                        'is_active' => $studentStatus === 'aktif',
+                    ]);
                     $existingStudent->update(array_merge(
                         $this->studentBiodataAttributes($stData),
                         [
                             'major_id' => $targetMajor->id,
-                            'current_class_id' => $currentClassId ?? $existingStudent->current_class_id,
+                            'current_class_id' => $isStillActiveInLatest ? $currentClassId : null,
                             'parent_user_id' => $parentId ?? $existingStudent->parent_user_id,
                             'status' => $studentStatus,
                         ]

@@ -23,7 +23,7 @@ class DashboardController extends Controller
         $stats = [
             'majors' => Major::count(),
             'classes' => SchoolClass::count(),
-            'students' => Student::where('status', 'aktif')->count(),
+            'students' => Student::active()->count(),
             'teachers' => Teacher::count(),
             'subjects' => Subject::count(),
             'course_classes' => $activeYear ? CourseClass::where('academic_year_id', $activeYear->id)->count() : 0,

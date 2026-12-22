@@ -41,14 +41,16 @@ class GradeCalculationService
         $isActiveYear = (bool) $courseClass->academicYear?->is_active;
         if ($isActiveYear || $enrolledIds->isEmpty()) {
             $activeClassIds = Student::where('current_class_id', $courseClass->class_id)
-                ->where('status', 'aktif')
+                ->active()
                 ->pluck('id');
             $targetStudentIds = $enrolledIds->merge($activeClassIds)->unique()->values();
         } else {
             $targetStudentIds = $enrolledIds;
         }
 
-        $studentQuery = Student::whereIn('id', $targetStudentIds);
+        $studentQuery = Student::whereIn('id', $targetStudentIds)
+            ->whereIn('status', ['aktif', 'lulus'])
+            ->whereHas('user', fn ($u) => $u->where('is_active', true));
 
         $studentQuery->chunkById(50, function ($students) use ($courseClass, $weights, $weightSum, $tps, $kktp, $astsExamIds, $asasExamIds, $totalSessions, &$count) {
             DB::transaction(function () use ($courseClass, $weights, $weightSum, $students, $tps, $kktp, $astsExamIds, $asasExamIds, $totalSessions, &$count) {

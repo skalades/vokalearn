@@ -73,14 +73,14 @@ class RaporController extends Controller
             : collect();
 
         if ($schoolClass) {
-            $students = Student::with('user')->where('current_class_id', $schoolClass->id)->where('status', 'aktif')->get();
+            $students = Student::with('user')->where('current_class_id', $schoolClass->id)->active()->get();
         } elseif (auth()->user()->role === 'admin-sekolah') {
-            $students = Student::with('user')->where('status', 'aktif')->orderBy('current_class_id')->get();
+            $students = Student::with('user')->active()->orderBy('current_class_id')->get();
         } else {
             $coordinatedGrades = $p5Projects->pluck('grade_level')->unique()->values();
             $students = $coordinatedGrades->isNotEmpty()
                 ? Student::with(['user', 'currentClass'])
-                    ->where('status', 'aktif')
+                    ->active()
                     ->whereHas('currentClass', fn ($q) => $q->whereIn('grade_level', $coordinatedGrades))
                     ->orderBy('current_class_id')
                     ->get()
@@ -577,7 +577,7 @@ class RaporController extends Controller
             ? AcademicYear::findOrFail($data['academic_year_id'])
             : AcademicYear::where('is_active', true)->firstOrFail();
 
-        $activeCount = Student::where('current_class_id', $schoolClass->id)->where('status', 'aktif')->count();
+        $activeCount = Student::where('current_class_id', $schoolClass->id)->active()->count();
         if ($activeCount > 50) {
             GenerateClassReportCardsJob::dispatch($schoolClass->id, $activeYear->id, $schoolClass->school_id);
 

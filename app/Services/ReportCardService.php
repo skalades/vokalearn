@@ -33,11 +33,13 @@ class ReportCardService
             ->where('class_id', $schoolClass->id)
             ->pluck('student_id');
 
-        $studentQuery = Student::query();
+        $studentQuery = Student::query()
+            ->whereIn('status', ['aktif', 'lulus'])
+            ->whereHas('user', fn ($u) => $u->where('is_active', true));
         if ($academicYear->is_active) {
             $studentQuery->where(function ($q) use ($schoolClass, $enrolledIds) {
                 $q->where(function ($sub) use ($schoolClass) {
-                    $sub->where('current_class_id', $schoolClass->id)->where('status', 'aktif');
+                    $sub->where('current_class_id', $schoolClass->id)->active();
                 });
                 if ($enrolledIds->isNotEmpty()) {
                     $q->orWhereIn('id', $enrolledIds);

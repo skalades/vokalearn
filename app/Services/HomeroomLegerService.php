@@ -87,7 +87,7 @@ class HomeroomLegerService
         $active = Student::with(['user', 'currentClass', 'major'])
             ->where('school_id', $selectedClass->school_id)
             ->where('current_class_id', $selectedClass->id)
-            ->where('status', 'aktif')
+            ->active()
             ->get();
 
         if ($active->isEmpty()) {
@@ -107,6 +107,8 @@ class HomeroomLegerService
                 $active = Student::with(['user', 'currentClass', 'major'])
                     ->where('school_id', $selectedClass->school_id)
                     ->whereIn('id', $rcStudentIds)
+                    ->whereIn('status', ['aktif', 'lulus'])
+                    ->whereHas('user', fn ($u) => $u->where('is_active', true))
                     ->get();
             }
         }

@@ -47,7 +47,7 @@ class SessionAttendanceController extends Controller
 
         $students = Student::with('user')
             ->where('current_class_id', $session->courseClass->class_id)
-            ->where('status', 'aktif')
+            ->active()
             ->get();
 
         $gateMap = SchoolAttendance::whereIn('student_id', $students->pluck('id'))

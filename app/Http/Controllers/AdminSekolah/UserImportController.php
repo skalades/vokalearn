@@ -62,7 +62,9 @@ class UserImportController extends Controller
                 ->get(),
             'students' => Student::with(['user', 'major', 'currentClass', 'parentUser'])
                 ->when($classFilter, fn ($q) => $q->where('current_class_id', $classFilter))
-                ->when(in_array($statusFilter, ['aktif', 'lulus', 'pindah', 'keluar'], true), fn ($q) => $q->where('status', $statusFilter))
+                ->when($statusFilter === 'aktif', fn ($q) => $q->active())
+                ->when($statusFilter === 'nonaktif', fn ($q) => $q->whereHas('user', fn ($u) => $u->where('is_active', false)))
+                ->when(in_array($statusFilter, ['lulus', 'pindah', 'keluar'], true), fn ($q) => $q->where('status', $statusFilter))
                 ->when($search !== '', fn ($q) => $q->where(function ($sq) use ($search) {
                     $sq->where('nisn', 'like', "%{$search}%")
                         ->orWhere('nis', 'like', "%{$search}%")
@@ -124,7 +126,7 @@ class UserImportController extends Controller
     public function storeStudent(Request $request): RedirectResponse
     {
         $school = app(TenantContext::class)->school();
-        if ($school && Student::where('status', 'aktif')->count() >= $school->max_students) {
+        if ($school && Student::active()->count() >= $school->max_students) {
             return back()->with('error', "Kuota siswa aktif sekolah ({$school->max_students}) sudah penuh.");
         }
 
@@ -412,7 +414,7 @@ class UserImportController extends Controller
             'status' => ['required', 'in:aktif,lulus,pindah,keluar'],
         ]);
 
-        if ($data['status'] === 'aktif' && $student->status !== 'aktif' && $school && Student::where('status', 'aktif')->count() >= $school->max_students) {
+        if ($data['status'] === 'aktif' && (! $student->user?->is_active || $student->status !== 'aktif') && $school && Student::active()->count() >= $school->max_students) {
             return back()->with('error', "Kuota siswa aktif sekolah ({$school->max_students}) sudah penuh.");
         }
 
@@ -458,7 +460,10 @@ class UserImportController extends Controller
                 }
             }
 
-            $student->user->update(['name' => $data['name']]);
+            $student->user->update([
+                'name' => $data['name'],
+                'is_active' => in_array($data['status'], ['aktif', 'lulus'], true),
+            ]);
             $student->update([
                 'current_class_id' => in_array($data['status'], ['lulus', 'pindah', 'keluar'], true) ? null : ($schoolClass?->id ?? $student->current_class_id),
                 'major_id' => $schoolClass?->major_id ?? $student->major_id,

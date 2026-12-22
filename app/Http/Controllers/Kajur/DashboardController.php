@@ -127,7 +127,7 @@ class DashboardController extends Controller
         $majorIds = $majors->pluck('id');
 
         $students = Student::with(['user', 'major', 'currentClass'])
-            ->where('status', 'aktif')
+            ->active()
             ->whereIn('major_id', $majorIds)
             ->get();
         $certificates = Certificate::with(['student.user', 'major'])

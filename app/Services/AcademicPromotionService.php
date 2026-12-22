@@ -35,7 +35,7 @@ class AcademicPromotionService
 
         DB::transaction(function () use ($targetYear, $sourceClass, $targetClass, $decisions, $isTerminalGrade, &$summary) {
             $students = Student::where('current_class_id', $sourceClass->id)
-                ->where('status', 'aktif')
+                ->active()
                 ->get();
 
             foreach ($students as $student) {

@@ -20,7 +20,7 @@ class DashboardController extends Controller
     public function index(): View
     {
         return view('piket.dashboard', [
-            'students' => Student::with(['user', 'currentClass'])->where('status', 'aktif')->get(),
+            'students' => Student::with(['user', 'currentClass'])->active()->get(),
             'gatePasses' => GatePass::with(['student.user', 'student.currentClass', 'issuer'])->latest()->limit(20)->get(),
             'disciplineRecords' => DisciplineRecord::with(['student.user', 'student.currentClass', 'recorder'])->latest()->limit(30)->get(),
         ]);

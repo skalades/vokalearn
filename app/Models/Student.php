@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\BelongsToSchool;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -148,6 +149,13 @@ class Student extends Model
     public function subjectFinalGrades(): HasMany
     {
         return $this->hasMany(SubjectFinalGrade::class);
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query
+            ->where($this->qualifyColumn('status'), 'aktif')
+            ->whereHas('user', fn (Builder $u) => $u->where('is_active', true));
     }
 
     public function isAlumni(): bool

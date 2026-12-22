@@ -25,7 +25,7 @@ class DashboardController extends Controller
 {
     public function __invoke(): View
     {
-        $activeStudents = Student::where('status', 'aktif')->count();
+        $activeStudents = Student::active()->count();
         $totalMaterials = LearningMaterial::count();
         $completedMaterials = MaterialProgress::whereNotNull('completed_at')->count();
         $possibleCompletions = max(1, $activeStudents * $totalMaterials);
@@ -61,7 +61,7 @@ class DashboardController extends Controller
             ->keyBy('class_id');
 
         $classAttendanceRecap = SchoolClass::with('major')
-            ->withCount(['students as active_students_count' => fn ($q) => $q->where('status', 'aktif')])
+            ->withCount(['students as active_students_count' => fn ($q) => $q->active()])
             ->orderBy('grade_level')
             ->orderBy('name')
             ->get()
@@ -89,7 +89,7 @@ class DashboardController extends Controller
         $school = auth()->user()->school;
         $majors = Major::withCount(['classes', 'students'])->get();
         $avgScore = round((float) (SubjectFinalGrade::avg('numeric_score') ?? 0), 2);
-        $totalStudents = Student::where('status', 'aktif')->count();
+        $totalStudents = Student::active()->count();
         $submissionsCount = AssignmentSubmission::count();
         $cbtCount = ExamAttempt::whereIn('status', ['submitted', 'graded'])->count();
 
