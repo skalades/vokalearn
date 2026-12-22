@@ -62,10 +62,5 @@
         <p class="{{ $dimensions['title'] }} {{ $titleClasses }} font-extrabold font-space tracking-tight leading-tight truncate">
             VokaLearn
         </p>
-        @if($showSubtitle)
-            <p class="{{ $dimensions['sub'] }} {{ $subtitleClasses }} font-semibold leading-snug truncate">
-                LMS SMK Multi-Sekolah
-            </p>
-        @endif
     </div>
 </div>
