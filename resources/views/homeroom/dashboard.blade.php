@@ -14,7 +14,7 @@
     >
         <form method="GET" action="{{ route('homeroom.dashboard') }}" class="flex flex-wrap items-center gap-2">
             @if($homeroomClasses->count() > 1)
-                <select name="class_id" aria-label="Pilih Kelas" onchange="this.form.submit()" class="rounded-xl border border-white/20 bg-white/10 text-white px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#FBBF24]">
+                <select name="class_id" aria-label="Pilih Kelas" onchange="this.form.submit()" class="cursor-pointer min-h-[44px] rounded-xl border border-white/40 bg-white/10 text-white px-3 py-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBBF24]">
                     @foreach($homeroomClasses as $hc)
                         <option value="{{ $hc->id }}" class="text-slate-900" @selected($selectedClass?->id === $hc->id)>{{ $hc->name }}</option>
                     @endforeach
@@ -22,7 +22,7 @@
             @elseif($selectedClass)
                 <input type="hidden" name="class_id" value="{{ $selectedClass->id }}">
             @endif
-            <input type="date" name="date" value="{{ $today }}" aria-label="Tanggal Monitoring" onchange="this.form.submit()" class="rounded-xl border border-white/20 bg-white/10 text-white px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#FBBF24]">
+            <input type="date" name="date" value="{{ $today }}" aria-label="Tanggal Monitoring" onchange="this.form.submit()" class="cursor-pointer min-h-[44px] rounded-xl border border-white/40 bg-white/10 text-white px-3 py-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBBF24]">
         </form>
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('homeroom.leger.index', array_filter(['class_id' => $selectedClass?->id])) }}" class="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-[#EBF2FA] text-[#0B2D5C] text-xs font-extrabold transition-colors shadow-xs focus-visible:outline-2 focus-visible:outline-[#FBBF24]">
@@ -43,19 +43,19 @@
     </div>
 
     @if($mismatches->isNotEmpty())
-        <div class="mb-6 p-4 sm:p-5 rounded-2xl bg-rose-50 border border-rose-200/90 shadow-xs space-y-3">
+        <div class="mb-6 p-4 sm:p-5 rounded-2xl bg-rose-50 border border-rose-600 shadow-xs space-y-3">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                    <svg width="20" height="20" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
                 </div>
                 <div>
                     <h3 class="text-sm font-extrabold text-rose-950">Deteksi Anomali Bolos Mapel ({{ $mismatches->count() }})</h3>
-                    <p class="text-[11px] text-rose-700">Siswa tercatat masuk gerbang (Lapis 1), namun tidak hadir saat verifikasi guru mapel (Lapis 2).</p>
+                    <p class="text-xs text-rose-800">Siswa tercatat masuk gerbang (Lapis 1), namun tidak hadir saat verifikasi guru mapel (Lapis 2).</p>
                 </div>
             </div>
             <div class="grid sm:grid-cols-2 gap-2">
                 @foreach($mismatches as $mm)
-                    <div class="p-3 rounded-xl bg-white border border-rose-200/80 text-xs text-rose-900 flex items-center justify-between gap-2">
+                    <div class="p-3 rounded-xl bg-white border border-rose-600/40 text-xs text-rose-900 flex items-center justify-between gap-2">
                         <span class="font-bold">{{ $mm->student->user->name }}</span>
                         <x-badge variant="alfa" size="xs" :dot="false">{{ $mm->session->courseClass->subject->name }}</x-badge>
                     </div>
@@ -74,28 +74,27 @@
 
             <div class="space-y-3 text-xs">
                 @forelse($pendingLeaves as $leave)
-                    <div class="p-3.5 rounded-2xl bg-[#F3F6FB] border border-slate-200/80 space-y-2.5">
+                    <div class="p-3.5 rounded-2xl bg-[#F3F6FB] border border-slate-300 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-extrabold text-slate-900 truncate">{{ $leave->student->user->name }}</span>
                             <x-badge :variant="$leave->gate_status" size="xs">{{ strtoupper($leave->gate_status) }}</x-badge>
                         </div>
-                        <p class="text-[11px] text-slate-600 leading-relaxed">
+                        <p class="text-xs text-slate-700 leading-relaxed">
                             <span class="font-mono font-bold text-[#0B2D5C]">{{ $leave->attendance_date->format('d/m/Y') }}</span> &bull; {{ $leave->request_reason }}
                         </p>
                         @if($leave->attachment_path)
-                            <a href="{{ \App\Services\SchoolStorageService::secureUrl($leave->attachment_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B2D5C] hover:underline">
+                            <a href="{{ \App\Services\SchoolStorageService::secureUrl($leave->attachment_path) }}" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center gap-1.5 px-2.5 -ml-2.5 rounded-lg text-xs font-bold text-[#0B2D5C] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]">
                                 <span>Lihat Lampiran Surat</span>
-                                <span>&rarr;</span>
                             </a>
                         @endif
                         <div class="flex gap-2 pt-1">
                             <form action="{{ route('homeroom.leaves.approve', $leave) }}" method="POST" class="flex-1">
                                 @csrf <input type="hidden" name="decision" value="approved">
-                                <x-button type="submit" variant="success" size="xs" class="w-full">Setujui</x-button>
+                                <x-button type="submit" variant="success" size="sm" class="w-full min-h-[44px]">Setujui</x-button>
                             </form>
                             <form action="{{ route('homeroom.leaves.approve', $leave) }}" method="POST" class="flex-1">
                                 @csrf <input type="hidden" name="decision" value="rejected">
-                                <x-button type="submit" variant="danger-outline" size="xs" class="w-full">Tolak</x-button>
+                                <x-button type="submit" variant="danger-outline" size="sm" class="w-full min-h-[44px]">Tolak</x-button>
                             </form>
                         </div>
                     </div>
@@ -108,19 +107,21 @@
         <x-card title="Timeline Kehadiran Harian Kelas" :subtitle="'Tanggal: ' . \Carbon\Carbon::parse($today)->isoFormat('dddd, D MMMM Y')" class="lg:col-span-8" :noPadding="true">
             <x-slot:headerActions>
                 <div class="relative">
+                    <label for="homeroom-student-search" class="sr-only">Cari nama siswa</label>
                     <input
+                        id="homeroom-student-search"
                         type="search"
                         x-model="studentSearch"
                         placeholder="Cari nama siswa..."
-                        class="w-44 sm:w-52 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#0B2D5C] focus:ring-0 pl-8 pr-3 py-1.5 text-xs"
+                        class="w-48 sm:w-56 min-h-[44px] rounded-xl border border-[#647894] bg-white focus:border-[#0B2D5C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C] pl-9 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-600"
                     >
-                    <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.35-4.35"/></svg>
+                    <svg width="16" height="16" class="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.35-4.35"/></svg>
                 </div>
             </x-slot:headerActions>
 
             <x-table-container>
                 <table class="w-full text-xs text-left">
-                    <thead class="bg-slate-50/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-100">
+                    <thead class="bg-slate-50 text-slate-700 font-bold text-xs border-b border-slate-300">
                         <tr>
                             <th class="px-4 py-3">Siswa &amp; Poin BK</th>
                             <th class="px-4 py-3">Gerbang (Lapis 1)</th>
@@ -128,7 +129,7 @@
                             <th class="px-4 py-3">Status &amp; Tindak Lanjut</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-slate-200">
                         @forelse($students as $st)
                             @php
                                 $att = $gateAttendances->get($st->id);
@@ -137,22 +138,22 @@
                             @endphp
                             <tr class="hover:bg-[#F3F6FB] transition-colors" data-search="{{ strtolower($st->user->name) }}" x-show="studentSearch === '' || $el.dataset.search.includes(studentSearch.toLowerCase())">
                                 <td class="px-4 py-3">
-                                    <div class="flex items-center gap-2">
-                                        <a href="{{ route('homeroom.students.history', $st) }}" class="font-bold text-[#0B2D5C] hover:underline">{{ $st->user->name }}</a>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <a href="{{ route('homeroom.students.history', $st) }}" class="font-bold text-[#0B2D5C] hover:underline focus-visible:outline-2 focus-visible:outline-[#0B2D5C] rounded">{{ $st->user->name }}</a>
                                         @if($bkPoints > 0)
                                             <x-badge variant="warning" size="xs" :dot="false">{{ $bkPoints }} Poin</x-badge>
                                         @endif
                                     </div>
-                                    <div class="flex items-center gap-2 mt-0.5">
-                                        <p class="text-[10px] font-mono text-slate-600">NISN {{ $st->nisn }}</p>
-                                        <a href="{{ route('homeroom.students.history', $st) }}" class="text-[11px] font-semibold text-[#0B2D5C] hover:underline">Riwayat &amp; Grafik</a>
+                                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                                        <p class="text-[11px] font-mono text-slate-600">NISN {{ $st->nisn }}</p>
+                                        <a href="{{ route('homeroom.students.history', $st) }}" class="min-h-[44px] -my-2.5 inline-flex items-center px-1.5 text-[11px] font-semibold text-[#0B2D5C] hover:underline focus-visible:outline-2 focus-visible:outline-[#0B2D5C] rounded">Riwayat &amp; Grafik</a>
                                     </div>
                                 </td>
                                 <td class="px-4 py-3">
                                     @if($att)
                                         <x-badge :variant="$att->gate_status" size="xs">{{ strtoupper($att->gate_status) }}</x-badge>
                                     @else
-                                        <span class="text-slate-400 text-[11px]">Belum check-in</span>
+                                        <span class="text-slate-600 text-xs">Belum check-in</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3">
@@ -162,34 +163,43 @@
                                                 {{ $tl->session->courseClass->subject->code }}: {{ $tl->status }}
                                             </x-badge>
                                         @empty
-                                            <span class="text-slate-400">-</span>
+                                            <span class="text-slate-600">-</span>
                                         @endforelse
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 space-y-1.5">
+                                <td class="px-4 py-3 space-y-2">
                                     <x-badge :variant="$att?->final_status ?? 'alfa'" size="xs">{{ str_replace('_', ' ', $att?->final_status ?? 'alfa') }}</x-badge>
-                                    <details class="text-[11px]">
-                                        <summary class="cursor-pointer text-[#0B2D5C] font-semibold hover:underline">Override / WA Ortu</summary>
-                                        <div class="mt-1.5 space-y-1.5 p-2 rounded-xl bg-white border border-slate-200 min-w-[220px]">
-                                            <form action="{{ route('homeroom.attendance.override', $st) }}" method="POST" class="space-y-1">
+                                    <details class="text-xs">
+                                        <summary class="cursor-pointer min-h-[44px] inline-flex items-center px-3 py-2 rounded-xl bg-[#EBF2FA] border border-[#647894] text-[#0B2D5C] font-bold hover:bg-[#D7E6F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]">Override / WA Ortu</summary>
+                                        <div class="mt-2 space-y-2.5 p-3 rounded-xl bg-white border border-slate-300 min-w-[240px]">
+                                            <form action="{{ route('homeroom.attendance.override', $st) }}" method="POST" class="space-y-2">
                                                 @csrf
                                                 <input type="hidden" name="attendance_date" value="{{ $today }}">
-                                                <select name="final_status" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px]">
-                                                    <option value="hadir_penuh">Hadir Penuh</option>
-                                                    <option value="terlambat">Terlambat</option>
-                                                    <option value="izin">Izin</option>
-                                                    <option value="sakit">Sakit</option>
-                                                    <option value="sedang_pkl">Sedang PKL</option>
-                                                    <option value="alfa">Alfa</option>
-                                                </select>
-                                                <input type="text" name="reason" placeholder="Alasan override..." required class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px]">
-                                                <x-button type="submit" size="xs" variant="secondary" class="w-full">Simpan Override</x-button>
+                                                <div>
+                                                    <label for="override-status-{{ $st->id }}" class="block text-[11px] font-bold text-slate-700 mb-1">Status Akhir</label>
+                                                    <select id="override-status-{{ $st->id }}" name="final_status" class="cursor-pointer w-full min-h-[44px] rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                                                        <option value="hadir_penuh">Hadir Penuh</option>
+                                                        <option value="terlambat">Terlambat</option>
+                                                        <option value="izin">Izin</option>
+                                                        <option value="sakit">Sakit</option>
+                                                        <option value="sedang_pkl">Sedang PKL</option>
+                                                        <option value="alfa">Alfa</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label for="override-reason-{{ $st->id }}" class="block text-[11px] font-bold text-slate-700 mb-1">Alasan Override</label>
+                                                    <input id="override-reason-{{ $st->id }}" type="text" name="reason" placeholder="Alasan override..." required class="w-full min-h-[44px] rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                                                </div>
+                                                <x-button type="submit" size="sm" variant="secondary" class="w-full min-h-[44px]">Simpan Override</x-button>
                                             </form>
                                             @if($st->parent_phone_wa)
-                                                <form action="{{ route('homeroom.students.notify-parent', $st) }}" method="POST" class="space-y-1 pt-1 border-t border-slate-100">
+                                                <form action="{{ route('homeroom.students.notify-parent', $st) }}" method="POST" class="space-y-2 pt-2 border-t border-slate-200">
                                                     @csrf
-                                                    <input type="text" name="message" value="Ananda {{ $st->user->name }} perlu perhatian kehadiran/kedisiplinan tanggal {{ \Carbon\Carbon::parse($today)->format('d/m/Y') }}." required class="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px]">
-                                                    <x-button type="submit" size="xs" variant="lime" class="w-full">Kirim WA Ortu</x-button>
+                                                    <div>
+                                                        <label for="wa-msg-{{ $st->id }}" class="block text-[11px] font-bold text-slate-700 mb-1">Pesan WhatsApp Orang Tua</label>
+                                                        <input id="wa-msg-{{ $st->id }}" type="text" name="message" value="Ananda {{ $st->user->name }} perlu perhatian kehadiran/kedisiplinan tanggal {{ \Carbon\Carbon::parse($today)->format('d/m/Y') }}." required class="w-full min-h-[44px] rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                                                    </div>
+                                                    <x-button type="submit" size="sm" variant="lime" class="w-full min-h-[44px]">Kirim WA Ortu</x-button>
                                                 </form>
                                             @endif
                                         </div>

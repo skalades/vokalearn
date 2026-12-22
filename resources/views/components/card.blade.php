@@ -29,10 +29,10 @@
                     @endisset
                     <div class="min-w-0">
                         @if($title)
-                            <h3 class="text-sm font-extrabold font-space text-slate-900 tracking-tight truncate">{{ $title }}</h3>
+                            <h3 class="text-sm font-extrabold font-space text-slate-900 tracking-tight line-clamp-2 leading-snug">{{ $title }}</h3>
                         @endif
                         @if($subtitle)
-                            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 font-medium">{{ $subtitle }}</p>
+                            <p class="text-xs text-slate-600 mt-0.5 font-medium leading-relaxed">{{ $subtitle }}</p>
                         @endif
                     </div>
                 </div>

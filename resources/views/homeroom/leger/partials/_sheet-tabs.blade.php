@@ -38,9 +38,9 @@
 
     {{-- Baris 2: Sub-Tab Semester (Ganjil / Genap) & Info Rombel Periode + Tambah Kolom Mapel --}}
     @if($activeSheet !== 'rekap')
-        <div class="px-3.5 sm:px-4 py-2.5 bg-[#F3F6FB] border-t border-[#0B2D5C]/10 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
-            <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-xs font-extrabold text-[#0B2D5C] mr-1">Semester:</span>
+        <div class="px-3.5 sm:px-4 py-2.5 bg-[#F3F6FB] border-t border-[#0B2D5C]/10 flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scrollbar">
+                <span class="text-xs font-extrabold text-[#0B2D5C] mr-1 shrink-0">Semester:</span>
                 @forelse($semesterTabs as $semTab)
                     @php
                         $isSemSelected = $selectedYear && (int) $selectedYear->id === (int) $semTab['academic_year_id'];
@@ -52,7 +52,7 @@
                     @endphp
                     <a href="{{ $semUrl }}"
                        @if($isSemSelected) aria-current="true" @endif
-                       class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C] {{ $isSemSelected
+                       class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 border whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C] {{ $isSemSelected
                             ? 'bg-[#0B2D5C] text-[#FBBF24] border-[#0B2D5C] shadow-2xs'
                             : 'bg-white text-[#0B2D5C] border-[#647894] hover:bg-[#EBF2FA]' }}">
                         <span>{{ $semTab['short_label'] }}</span>

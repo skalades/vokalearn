@@ -60,15 +60,15 @@
 >
     <div class="flex items-start justify-between gap-2.5 sm:gap-3">
         <div class="min-w-0 flex-1">
-            <p class="{{ $titleSize }} font-bold text-slate-600 truncate">{{ $title }}</p>
+            <p class="{{ $titleSize }} font-bold text-slate-600 line-clamp-2 leading-snug">{{ $title }}</p>
             <div class="mt-1 sm:mt-1.5 flex items-baseline gap-1.5 sm:gap-2">
-                <p @if($valueId) id="{{ $valueId }}" @endif class="{{ $valueSize }} font-extrabold font-space text-[#0B2D5C] tracking-tight tabular-nums leading-none truncate">{{ $value }}</p>
+                <p @if($valueId) id="{{ $valueId }}" @endif class="{{ $valueSize }} font-extrabold font-space text-[#0B2D5C] tracking-tight tabular-nums leading-tight">{{ $value }}</p>
                 @if($isInteractive)
                     <svg width="14" height="14" class="w-3.5 h-3.5 text-slate-600 group-hover:text-[#0B2D5C] group-hover:translate-x-0.5 transition-all shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                 @endif
             </div>
             @if($subtitle)
-                <p @if($subtitleId) id="{{ $subtitleId }}" @endif class="{{ $subtitleSize }} text-slate-600 font-medium truncate">{{ $subtitle }}</p>
+                <p @if($subtitleId) id="{{ $subtitleId }}" @endif class="{{ $subtitleSize }} text-slate-600 font-medium line-clamp-2 leading-snug">{{ $subtitle }}</p>
             @endif
         </div>
 

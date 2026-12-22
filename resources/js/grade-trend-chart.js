@@ -217,7 +217,7 @@ const registerGradeTrendChart = () => {
                     x: 614,
                     y: this.kktpY - 5,
                     'text-anchor': 'end',
-                    'font-size': 10,
+                    'font-size': 11,
                     'font-weight': 700,
                     fill: '#B45309',
                     'font-family': 'Plus Jakarta Sans, sans-serif',
@@ -270,11 +270,11 @@ const registerGradeTrendChart = () => {
                     }
                 });
 
-                // Hit target circle (>= 28px diameter in SVG coordinates)
+                // Hit target circle (larger touch area in SVG coordinates)
                 g.appendChild(createSvgElement('circle', {
                     cx: pt.x,
                     cy: pt.y,
-                    r: 14,
+                    r: 20,
                     fill: 'transparent',
                 }));
 
@@ -313,8 +313,8 @@ const registerGradeTrendChart = () => {
                     x: pt.x,
                     y: 224,
                     'text-anchor': 'middle',
-                    'font-size': 9.5,
-                    fill: '#64748B',
+                    'font-size': 11,
+                    fill: '#475569',
                     'font-family': 'Plus Jakarta Sans, sans-serif',
                 }, pt.class_name || ''));
 

@@ -4,6 +4,7 @@
     'badge' => null,
     'context' => null,
     'showClock' => true,
+    'stackedActions' => false,
 ])
 
 @php
@@ -47,15 +48,15 @@
             @endif
         </div>
 
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="min-w-0">
+        <div class="{{ $stackedActions ? 'flex flex-col gap-3.5' : 'flex flex-col lg:flex-row lg:items-center justify-between gap-4' }}">
+            <div class="min-w-0 flex-1">
                 <h1 class="text-xl sm:text-2xl lg:text-[26px] font-extrabold font-space tracking-tight text-white leading-tight">{{ $title }}</h1>
                 @if($subtitle)
                     <p class="text-xs sm:text-sm text-[#DAE7F7] mt-1 font-medium leading-relaxed max-w-2xl">{{ $subtitle }}</p>
                 @endif
             </div>
             @if(trim($slot) !== '')
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 {{ $stackedActions ? '' : 'lg:justify-end' }}">
                     {{ $slot }}
                 </div>
             @endif

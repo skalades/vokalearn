@@ -52,35 +52,48 @@
         <x-card title="Arsip Nilai & Rapor per Semester" subtitle="Seluruh riwayat dari wali kelas sebelumnya tetap terbuka dan tanda tangan asli tiap semester tidak berubah.">
             <div class="space-y-4">
                 @forelse($semesters as $sem)
-                    <details class="rounded-2xl border border-slate-300/80 bg-[#F3F6FB] overflow-hidden" @if($loop->last) open @endif>
-                        <summary class="cursor-pointer p-4 flex flex-wrap items-center justify-between gap-3 bg-white hover:bg-[#EBF2FA]/60 transition-colors">
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-extrabold text-sm text-[#0B2D5C]">{{ $sem['semester_label'] }} ({{ $sem['class_name'] }})</span>
-                                    <x-badge variant="forest" size="xs" :dot="false">{{ $sem['period_label'] }}</x-badge>
-                                    <x-badge variant="info" size="xs" :dot="false">Fase {{ $sem['phase'] }}</x-badge>
+                    <section
+                        x-data="{ open: {{ $loop->last ? 'true' : 'false' }} }"
+                        class="rounded-2xl border border-slate-300 bg-white overflow-hidden"
+                    >
+                        <div class="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-[#EBF2FA]/50 transition-colors">
+                            <button
+                                type="button"
+                                @click="open = !open"
+                                :aria-expanded="open.toString()"
+                                aria-controls="semester-panel-{{ $loop->index }}"
+                                class="cursor-pointer min-h-[44px] flex-1 min-w-0 text-left flex items-start justify-between gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]"
+                            >
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-extrabold text-sm text-[#0B2D5C]">{{ $sem['semester_label'] }} ({{ $sem['class_name'] }})</span>
+                                        <x-badge variant="forest" size="xs" :dot="false">{{ $sem['period_label'] }}</x-badge>
+                                        <x-badge variant="info" size="xs" :dot="false">Fase {{ $sem['phase'] }}</x-badge>
+                                    </div>
+                                    <p class="text-xs text-slate-600 mt-1">
+                                        Wali Kelas saat itu: <strong class="text-slate-800">{{ $sem['homeroom_name'] }}</strong>
+                                        @if($sem['headmaster_name'])
+                                            | {{ $sem['headmaster_title'] }}: {{ $sem['headmaster_name'] }}
+                                        @endif
+                                    </p>
                                 </div>
-                                <p class="text-xs text-slate-600 mt-1">
-                                    Wali Kelas saat itu: <strong class="text-slate-800">{{ $sem['homeroom_name'] }}</strong>
-                                    @if($sem['headmaster_name'])
-                                        | {{ $sem['headmaster_title'] }}: {{ $sem['headmaster_name'] }}
-                                    @endif
-                                </p>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <span class="px-2.5 py-1 rounded-lg bg-[#F3F6FB] border border-slate-200 text-xs font-extrabold text-[#0B2D5C] tabular-nums">
+                                <svg width="18" height="18" class="w-4 h-4 text-[#0B2D5C] shrink-0 mt-1 transition-transform duration-150" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </button>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                <span class="px-2.5 py-1.5 rounded-xl bg-[#F3F6FB] border border-slate-300 text-xs font-extrabold text-[#0B2D5C] tabular-nums">
                                     Rata-rata {{ $sem['average_score'] !== null ? number_format($sem['average_score'], 2) : '-' }}
                                 </span>
                                 @if($sem['report_card'])
                                     <a href="{{ route('homeroom.rapor.pdf', $sem['report_card']) }}"
-                                       @click.stop
-                                       class="min-h-[40px] inline-flex items-center px-3.5 py-1.5 rounded-xl bg-[#0B2D5C] hover:bg-[#15488A] text-[#FBBF24] text-xs font-extrabold">
+                                       class="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl bg-[#0B2D5C] hover:bg-[#15488A] text-[#FBBF24] text-xs font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]">
                                         Unduh PDF Rapor
                                     </a>
                                 @endif
                             </div>
-                        </summary>
-                        <div class="p-4 border-t border-slate-200 bg-white space-y-3">
+                        </div>
+                        <div id="semester-panel-{{ $loop->index }}" x-show="open" @if(! $loop->last) x-cloak @endif class="p-4 border-t border-slate-200 bg-white space-y-3">
                             <div class="flex flex-wrap gap-3 text-xs text-slate-700">
                                 <span><strong>Sakit:</strong> {{ $sem['sick_days'] }} hari</span>
                                 <span><strong>Izin:</strong> {{ $sem['permission_days'] }} hari</span>
@@ -93,24 +106,24 @@
                             @if($sem['grades']->isNotEmpty())
                                 <x-table-container>
                                     <table class="w-full text-xs text-left">
-                                        <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                                        <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-300">
                                             <tr>
-                                                <th class="px-3 py-2">Kelompok</th>
-                                                <th class="px-3 py-2">Mata Pelajaran</th>
-                                                <th class="px-3 py-2 text-right">Nilai</th>
-                                                <th class="px-3 py-2">Capaian Kompetensi</th>
+                                                <th class="px-3 py-2.5">Kelompok</th>
+                                                <th class="px-3 py-2.5">Mata Pelajaran</th>
+                                                <th class="px-3 py-2.5 text-right">Nilai</th>
+                                                <th class="px-3 py-2.5">Capaian Kompetensi</th>
                                                 @if($canReview)
-                                                    <th class="px-3 py-2 text-right">Aksi</th>
+                                                    <th class="px-3 py-2.5 text-right">Aksi</th>
                                                 @endif
                                             </tr>
                                         </thead>
-                                        <tbody class="divide-y divide-slate-100">
+                                        <tbody class="divide-y divide-slate-200">
                                             @foreach($sem['grades'] as $g)
                                                 <tr>
-                                                    <td class="px-3 py-2 text-slate-600 capitalize align-top">{{ $g->courseClass?->subject?->category ?? '-' }}</td>
-                                                    <td class="px-3 py-2 font-semibold text-[#0B2D5C] align-top">{{ $g->courseClass?->subject?->name ?? '-' }}</td>
-                                                    <td class="px-3 py-2 text-right font-mono font-extrabold text-[#0B2D5C] tabular-nums align-top">{{ $g->numeric_score !== null ? number_format($g->numeric_score, 2) : '-' }}</td>
-                                                    <td class="px-3 py-2 text-slate-700 align-top">
+                                                    <td class="px-3 py-2.5 text-slate-600 capitalize align-top">{{ $g->courseClass?->subject?->category ?? '-' }}</td>
+                                                    <td class="px-3 py-2.5 font-semibold text-[#0B2D5C] align-top">{{ $g->courseClass?->subject?->name ?? '-' }}</td>
+                                                    <td class="px-3 py-2.5 text-right font-mono font-extrabold text-[#0B2D5C] tabular-nums align-top">{{ $g->numeric_score !== null ? number_format($g->numeric_score, 2) : '-' }}</td>
+                                                    <td class="px-3 py-2.5 text-slate-700 align-top">
                                                         @if($g->competency_strength)
                                                             <p>{{ $g->competency_strength }}</p>
                                                         @endif
@@ -122,31 +135,31 @@
                                                         @endif
                                                     </td>
                                                     @if($canReview)
-                                                        <td class="px-3 py-2 text-right align-top">
+                                                        <td class="px-3 py-2.5 text-right align-top">
                                                             <details class="text-left inline-block">
-                                                                <summary class="cursor-pointer min-h-[34px] inline-flex items-center px-2.5 py-1 rounded-lg bg-[#EBF2FA] hover:bg-[#D7E6F5] border border-[#0B2D5C]/25 text-[#0B2D5C] text-[11px] font-bold whitespace-nowrap">
+                                                                <summary class="cursor-pointer min-h-[44px] inline-flex items-center px-3 py-2 rounded-xl bg-[#EBF2FA] hover:bg-[#D7E6F5] border border-[#647894] text-[#0B2D5C] text-xs font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]">
                                                                     Perbaiki Nilai
                                                                 </summary>
-                                                                <form action="{{ route('homeroom.grades.correct', $g) }}" method="POST" class="mt-2 p-3 rounded-xl bg-[#F3F6FB] border border-slate-300 space-y-2 w-64 sm:w-80">
+                                                                <form action="{{ route('homeroom.grades.correct', $g) }}" method="POST" class="mt-2 p-3.5 rounded-xl bg-[#F3F6FB] border border-slate-300 space-y-2.5 w-64 sm:w-80">
                                                                     @csrf
-                                                                    <p class="font-extrabold text-[#0B2D5C] text-[11px]">Koreksi Langsung ({{ $sem['class_name'] }})</p>
+                                                                    <p class="font-extrabold text-[#0B2D5C] text-xs">Koreksi Langsung ({{ $sem['class_name'] }})</p>
                                                                     <div>
-                                                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Nilai Akhir (0 sampai 100)</label>
-                                                                        <input type="number" step="0.01" min="0" max="100" name="numeric_score" value="{{ $g->numeric_score }}" required class="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900">
+                                                                        <label for="corr-score-{{ $g->id }}" class="block text-xs font-semibold text-slate-700 mb-1">Nilai Akhir (0 sampai 100)</label>
+                                                                        <input id="corr-score-{{ $g->id }}" type="number" step="0.01" min="0" max="100" name="numeric_score" value="{{ $g->numeric_score }}" required class="w-full min-h-[44px] rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs text-slate-900">
                                                                     </div>
                                                                     <div>
-                                                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Capaian Penguasaan</label>
-                                                                        <textarea name="competency_strength" rows="2" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-900">{{ $g->competency_strength }}</textarea>
+                                                                        <label for="corr-strength-{{ $g->id }}" class="block text-xs font-semibold text-slate-700 mb-1">Capaian Penguasaan</label>
+                                                                        <textarea id="corr-strength-{{ $g->id }}" name="competency_strength" rows="2" class="w-full rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs text-slate-900">{{ $g->competency_strength }}</textarea>
                                                                     </div>
                                                                     <div>
-                                                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Capaian Pendampingan</label>
-                                                                        <textarea name="competency_guidance" rows="2" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-900">{{ $g->competency_guidance }}</textarea>
+                                                                        <label for="corr-guidance-{{ $g->id }}" class="block text-xs font-semibold text-slate-700 mb-1">Capaian Pendampingan</label>
+                                                                        <textarea id="corr-guidance-{{ $g->id }}" name="competency_guidance" rows="2" class="w-full rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs text-slate-900">{{ $g->competency_guidance }}</textarea>
                                                                     </div>
                                                                     <div>
-                                                                        <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Alasan Koreksi (wajib)</label>
-                                                                        <input type="text" name="reason" required placeholder="Contoh: Penyesuaian sesuai leger asli" class="w-full min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900">
+                                                                        <label for="corr-reason-{{ $g->id }}" class="block text-xs font-semibold text-slate-700 mb-1">Alasan Koreksi (wajib)</label>
+                                                                        <input id="corr-reason-{{ $g->id }}" type="text" name="reason" required placeholder="Contoh: Penyesuaian sesuai leger asli" class="w-full min-h-[44px] rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs text-slate-900">
                                                                     </div>
-                                                                    <x-button type="submit" size="xs" variant="primary" class="w-full min-h-[38px]">Simpan Koreksi &amp; Catat Audit</x-button>
+                                                                    <x-button type="submit" size="sm" variant="primary" class="w-full min-h-[44px]">Simpan Koreksi &amp; Catat Audit</x-button>
                                                                 </form>
                                                             </details>
                                                         </td>
@@ -160,7 +173,7 @@
                                 <x-empty-state title="Belum ada nilai mapel" description="Nilai semester ini belum tercatat di sistem." />
                             @endif
                         </div>
-                    </details>
+                    </section>
                 @empty
                     <x-empty-state title="Belum ada riwayat semester" description="Nilai dan rapor siswa lintas kelas akan muncul di sini." />
                 @endforelse

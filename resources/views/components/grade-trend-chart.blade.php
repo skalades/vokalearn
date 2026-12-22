@@ -10,16 +10,17 @@
     $summary = $history['summary'] ?? [];
     $defaultSubjectKey = $subjectSeries[0]['key'] ?? '';
     $chartId = 'vl-trend-' . \Illuminate\Support\Str::random(6);
+    $chartConfig = [
+        'defaultSubjectKey' => $defaultSubjectKey,
+        'overall' => $overallSeries,
+        'subjects' => $subjectSeries,
+        'bestSemesterLabel' => $summary['best_semester_label'] ?? 'Semua Mapel',
+    ];
 @endphp
 
 <div
     class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs space-y-4"
-    x-data="gradeTrendChart({
-        defaultSubjectKey: @js($defaultSubjectKey),
-        overall: @js($overallSeries),
-        subjects: @js($subjectSeries),
-        bestSemesterLabel: @js($summary['best_semester_label'] ?? 'Semua Mapel'),
-    })"
+    x-data="gradeTrendChart(@js($chartConfig))"
 >
     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div class="min-w-0">
@@ -57,7 +58,7 @@
             id="{{ $chartId }}-subject"
             x-model="subjectKey"
             @change="selectedIndex = null"
-            class="cursor-pointer w-full sm:max-w-sm min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#0B2D5C] focus:border-[#0B2D5C] focus:ring-2 focus:ring-[#0B2D5C]/20"
+            class="cursor-pointer w-full sm:max-w-sm min-h-[44px] rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs font-semibold text-[#0B2D5C] focus:border-[#0B2D5C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]"
         >
             <template x-for="sub in subjects" :key="sub.key">
                 <option :value="sub.key" x-text="sub.name + ' (' + sub.points.length + ' smt)'"></option>
@@ -97,8 +98,8 @@
                 <svg
                     viewBox="0 0 640 230"
                     class="w-full h-auto block select-none"
-                    role="img"
-                    :aria-label="'Grafik nilai ' + activeSeries.name"
+                    role="group"
+                    :aria-label="'Grafik interaktif nilai ' + activeSeries.name"
                 >
                     <g x-ref="gridLayer"></g>
                     <g x-ref="kktpLayer"></g>
@@ -130,25 +131,25 @@
 
         <!-- Tabel ringkas aksesibel -->
         <details class="text-xs">
-            <summary class="cursor-pointer font-bold text-[#0B2D5C] hover:underline py-1">Lihat angka dalam bentuk tabel</summary>
-            <div class="mt-2 overflow-x-auto border border-slate-200 rounded-xl">
+            <summary class="cursor-pointer min-h-[44px] inline-flex items-center px-3 py-2 rounded-xl bg-[#F3F6FB] border border-[#647894] font-bold text-[#0B2D5C] hover:bg-[#EBF2FA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C]">Lihat angka dalam bentuk tabel</summary>
+            <div class="mt-2 overflow-x-auto border border-slate-300 rounded-xl">
                 <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                    <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-300">
                         <tr>
-                            <th class="px-3 py-2">Semester</th>
-                            <th class="px-3 py-2">Kelas</th>
-                            <th class="px-3 py-2 text-right">Nilai</th>
-                            <th class="px-3 py-2 text-right">Perubahan</th>
+                            <th class="px-3 py-2.5">Semester</th>
+                            <th class="px-3 py-2.5">Kelas</th>
+                            <th class="px-3 py-2.5 text-right">Nilai</th>
+                            <th class="px-3 py-2.5 text-right">Perubahan</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-slate-200">
                         <template x-for="(pt, idx) in activeSeries.points" :key="'tbl-' + idx">
                             <tr>
-                                <td class="px-3 py-2 font-semibold text-[#0B2D5C]" x-text="pt.short_label"></td>
-                                <td class="px-3 py-2 text-slate-700" x-text="pt.class_name"></td>
-                                <td class="px-3 py-2 text-right font-mono font-bold text-[#0B2D5C] tabular-nums" x-text="Number(pt.score).toFixed(2)"></td>
-                                <td class="px-3 py-2 text-right font-mono tabular-nums"
-                                    :class="pt.delta === null ? 'text-slate-500' : (pt.delta > 0 ? 'text-emerald-700 font-bold' : (pt.delta < 0 ? 'text-rose-700 font-bold' : 'text-slate-600'))"
+                                <td class="px-3 py-2.5 font-semibold text-[#0B2D5C]" x-text="pt.short_label"></td>
+                                <td class="px-3 py-2.5 text-slate-700" x-text="pt.class_name"></td>
+                                <td class="px-3 py-2.5 text-right font-mono font-bold text-[#0B2D5C] tabular-nums" x-text="Number(pt.score).toFixed(2)"></td>
+                                <td class="px-3 py-2.5 text-right font-mono tabular-nums"
+                                    :class="pt.delta === null ? 'text-slate-600' : (pt.delta > 0 ? 'text-emerald-700 font-bold' : (pt.delta < 0 ? 'text-rose-700 font-bold' : 'text-slate-600'))"
                                     x-text="pt.delta === null ? '-' : ((pt.delta > 0 ? '+' : '') + Number(pt.delta).toFixed(2))"
                                 ></td>
                             </tr>
