@@ -1,13 +1,22 @@
-const CACHE_NAME = 'vokalearn-static-v4';
-const OFFLINE_URL = '/offline.html';
+const BASE_PATH = new URL('.', self.registration.scope).pathname.replace(/\/$/, '');
+const withBase = (path) => `${BASE_PATH}${path}`;
+
+const CACHE_NAME = 'vokalearn-static-v5';
+const OFFLINE_URL = withBase('/offline.html');
 const SHELL_URLS = [
     OFFLINE_URL,
-    '/manifest.webmanifest',
-    '/icons/icon.svg',
-    '/icons/icon-192.png',
-    '/images/vokalearn-logo.png',
+    withBase('/manifest.webmanifest'),
+    withBase('/icons/icon.svg'),
+    withBase('/icons/icon-192.png'),
+    withBase('/images/vokalearn-logo.png'),
 ];
-const STATIC_PREFIXES = ['/build/', '/icons/', '/images/', '/manifest.webmanifest', OFFLINE_URL];
+const STATIC_PREFIXES = [
+    withBase('/build/'),
+    withBase('/icons/'),
+    withBase('/images/'),
+    withBase('/manifest.webmanifest'),
+    OFFLINE_URL,
+];
 
 function isStaticAsset(urlString) {
     try {
@@ -24,7 +33,7 @@ function isStaticAsset(urlString) {
 function isImmutableBuildAsset(urlString) {
     try {
         const url = new URL(urlString);
-        return url.origin === self.location.origin && url.pathname.startsWith('/build/assets/');
+        return url.origin === self.location.origin && url.pathname.startsWith(withBase('/build/assets/'));
     } catch {
         return false;
     }

@@ -63,6 +63,7 @@ window.addEventListener('pageshow', (event) => {
 
 if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
+        const swUrl = document.querySelector('meta[name="sw-url"]')?.getAttribute('content') || '/sw.js';
+        navigator.serviceWorker.register(swUrl).catch(() => {});
     });
 }
