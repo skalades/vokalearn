@@ -1250,7 +1250,12 @@ class HomeroomLegerService
 
             foreach (['ganjil', 'genap'] as $idx => $semCode) {
                 $semNum = (($gl - 10) * 2) + ($idx + 1);
-                $matchedSem = collect($semTabs)->where('semester', $semCode)->last();
+                // Prefer the academic year that actually holds the most recorded grades for this grade level
+                // (prevents an empty/stray active year like 2026/2027 from shadowing real historical Smt 1 data).
+                $matchedSem = collect($semTabs)
+                    ->where('semester', $semCode)
+                    ->sortByDesc(fn (array $t) => [(int) ($t['grades_count'] ?? 0), (string) ($t['year_name'] ?? '')])
+                    ->first();
 
                 $periodColumns[] = [
                     'key' => "g{$gl}_{$semCode}",
