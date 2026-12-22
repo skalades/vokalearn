@@ -14,107 +14,12 @@
 
 <div
     class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs space-y-4"
-    x-data="{
-        mode: 'overall',
-        subjectKey: @js($defaultSubjectKey),
+    x-data="gradeTrendChart({
+        defaultSubjectKey: @js($defaultSubjectKey),
         overall: @js($overallSeries),
         subjects: @js($subjectSeries),
-        selectedIndex: null,
-        get activeSeries() {
-            if (this.mode === 'overall') {
-                return { name: 'Rata-rata Keseluruhan', category: 'all', points: this.overall, kktp: null };
-            }
-            const found = this.subjects.find(s => s.key === this.subjectKey) || this.subjects[0];
-            if (!found) {
-                return { name: 'Mata Pelajaran', category: 'umum', points: [], kktp: null };
-            }
-            const kktp = found.points.length ? found.points[found.points.length - 1].kktp : null;
-            return { name: found.name, category: found.category, points: found.points, kktp };
-        },
-        get chartPoints() {
-            const pts = this.activeSeries.points || [];
-            if (!pts.length) return [];
-            const w = 640, h = 230, padL = 44, padR = 26, padT = 24, padB = 40;
-            const plotW = w - padL - padR;
-            const plotH = h - padT - padB;
-            const vals = pts.map(p => Number(p.score));
-            const rawMin = Math.min(...vals, this.activeSeries.kktp ?? 65);
-            const minVal = Math.max(0, Math.floor((rawMin - 6) / 5) * 5);
-            const maxVal = Math.min(100, Math.ceil((Math.max(...vals, 90) + 4) / 5) * 5);
-            const span = Math.max(10, maxVal - minVal);
-            return pts.map((p, i) => {
-                const x = pts.length === 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW;
-                const y = padT + (1 - (Number(p.score) - minVal) / span) * plotH;
-                return { ...p, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, minVal, maxVal };
-            });
-        },
-        get yTicks() {
-            const pts = this.chartPoints;
-            if (!pts.length) return [];
-            const minVal = pts[0].minVal, maxVal = pts[0].maxVal;
-            const h = 230, padT = 24, padB = 40, plotH = h - padT - padB;
-            const ticks = [];
-            for (let i = 0; i <= 4; i++) {
-                const val = Math.round(minVal + ((maxVal - minVal) * i) / 4);
-                const y = padT + (1 - i / 4) * plotH;
-                ticks.push({ val, y: Math.round(y * 10) / 10 });
-            }
-            return ticks;
-        },
-        get kktpY() {
-            const kktp = this.activeSeries.kktp;
-            const pts = this.chartPoints;
-            if (kktp === null || !pts.length) return null;
-            const minVal = pts[0].minVal, maxVal = pts[0].maxVal;
-            if (kktp < minVal || kktp > maxVal) return null;
-            const padT = 24, plotH = 230 - padT - 40;
-            return Math.round((padT + (1 - (kktp - minVal) / Math.max(10, maxVal - minVal)) * plotH) * 10) / 10;
-        },
-        get linePath() {
-            const pts = this.chartPoints;
-            if (!pts.length) return '';
-            return pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' ');
-        },
-        get areaPath() {
-            const pts = this.chartPoints;
-            if (pts.length < 2) return '';
-            const baseline = 230 - 40;
-            return this.linePath + ' L' + pts[pts.length - 1].x + ',' + baseline + ' L' + pts[0].x + ',' + baseline + ' Z';
-        },
-        get activeDelta() {
-            const pts = this.activeSeries.points || [];
-            if (pts.length < 2) return null;
-            return Math.round((Number(pts[pts.length - 1].score) - Number(pts[0].score)) * 100) / 100;
-        },
-        get activeLatest() {
-            const pts = this.activeSeries.points || [];
-            return pts.length ? pts[pts.length - 1] : null;
-        },
-        get focusedPoint() {
-            const pts = this.chartPoints;
-            if (!pts.length) return null;
-            if (this.selectedIndex !== null && pts[this.selectedIndex]) return pts[this.selectedIndex];
-            return pts[pts.length - 1];
-        },
-        get missingSemestersText() {
-            const pts = this.activeSeries.points || [];
-            const nums = pts
-                .map(p => {
-                    const m = String(p.short_label || '').match(/(\d+)/);
-                    return m ? parseInt(m[1], 10) : null;
-                })
-                .filter(n => n !== null);
-            if (nums.length < 2) return '';
-            const minN = Math.min(...nums);
-            const maxN = Math.max(...nums);
-            const present = new Set(nums);
-            const missing = [];
-            for (let s = minN; s <= maxN; s++) {
-                if (!present.has(s)) missing.push('Semester ' + s);
-            }
-            return missing.join(', ');
-        }
-    }"
+        bestSemesterLabel: @js($summary['best_semester_label'] ?? 'Semua Mapel'),
+    })"
 >
     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div class="min-w-0">
@@ -182,11 +87,11 @@
             <div class="p-3 rounded-xl bg-[#F3F6FB] border border-slate-200/80">
                 <span class="text-slate-600 block text-[11px] font-semibold">Semester Tercatat</span>
                 <strong class="text-base sm:text-lg font-black font-space text-[#0B2D5C] tabular-nums" x-text="activeSeries.points.length"></strong>
-                <span class="block text-[11px] text-slate-600 truncate" x-text="activeSeries.kktp !== null ? ('KKTP ' + activeSeries.kktp) : '{{ $summary['best_semester_label'] ?? 'Semua Mapel' }}'"></span>
+                <span class="block text-[11px] text-slate-600 truncate" x-text="activeSeries.kktp !== null ? ('KKTP ' + activeSeries.kktp) : bestSemesterLabel"></span>
             </div>
         </div>
 
-        <!-- Grafik SVG Responsif -->
+        <!-- Grafik SVG Responsif (dirender pada namespace SVG murni via grade-trend-chart.js) -->
         <div class="w-full overflow-x-auto pb-1">
             <div class="min-w-[320px]">
                 <svg
@@ -195,55 +100,11 @@
                     role="img"
                     :aria-label="'Grafik nilai ' + activeSeries.name"
                 >
-                    <!-- Garis bantu horizontal Y -->
-                    <template x-for="tick in yTicks" :key="'y-' + tick.val">
-                        <g>
-                            <line x1="44" :y1="tick.y" x2="614" :y2="tick.y" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 3" />
-                            <text x="36" :y="tick.y + 4" text-anchor="end" font-size="11" fill="#475569" font-family="Plus Jakarta Sans, sans-serif" x-text="tick.val"></text>
-                        </g>
-                    </template>
-
-                    <!-- Garis KKTP saat mode per mapel -->
-                    <template x-if="kktpY !== null">
-                        <g>
-                            <line x1="44" :y1="kktpY" x2="614" :y2="kktpY" stroke="#D97706" stroke-width="1.5" stroke-dasharray="6 4" />
-                            <text x="614" :y="kktpY - 5" text-anchor="end" font-size="10" font-weight="700" fill="#B45309" x-text="'KKTP ' + activeSeries.kktp"></text>
-                        </g>
-                    </template>
-
-                    <!-- Area bawah garis -->
-                    <path x-show="areaPath" :d="areaPath" fill="#EBF2FA" opacity="0.85" />
-
-                    <!-- Garis utama -->
-                    <path x-show="chartPoints.length > 1" :d="linePath" fill="none" stroke="#0B2D5C" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" />
-
-                    <!-- Titik data interaktif -->
-                    <template x-for="(pt, idx) in chartPoints" :key="'pt-' + idx">
-                        <g
-                            class="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0B2D5C]"
-                            tabindex="0"
-                            role="button"
-                            :aria-label="pt.label + ': nilai ' + pt.score"
-                            @mouseenter="selectedIndex = idx"
-                            @click="selectedIndex = idx"
-                            @focus="selectedIndex = idx"
-                            @keydown.enter.prevent="selectedIndex = idx"
-                            @keydown.space.prevent="selectedIndex = idx"
-                        >
-                            <circle :cx="pt.x" :cy="pt.y" r="14" fill="transparent" />
-                            <circle
-                                :cx="pt.x"
-                                :cy="pt.y"
-                                :r="focusedPoint && focusedPoint.label === pt.label ? 7 : 5"
-                                :fill="focusedPoint && focusedPoint.label === pt.label ? '#FBBF24' : '#FFFFFF'"
-                                stroke="#0B2D5C"
-                                stroke-width="2.5"
-                            />
-                            <text :x="pt.x" :y="pt.y - 12" text-anchor="middle" font-size="11" font-weight="700" fill="#0B2D5C" font-family="Space Grotesk, sans-serif" x-text="Number(pt.score).toFixed(1)"></text>
-                            <text :x="pt.x" y="210" text-anchor="middle" font-size="11" font-weight="600" fill="#334155" font-family="Plus Jakarta Sans, sans-serif" x-text="pt.short_label"></text>
-                            <text :x="pt.x" y="224" text-anchor="middle" font-size="9.5" fill="#64748B" font-family="Plus Jakarta Sans, sans-serif" x-text="pt.class_name"></text>
-                        </g>
-                    </template>
+                    <g x-ref="gridLayer"></g>
+                    <g x-ref="kktpLayer"></g>
+                    <path x-ref="areaLayer" fill="#EBF2FA" opacity="0.85" class="hidden" />
+                    <path x-ref="lineLayer" fill="none" stroke="#0B2D5C" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="round" class="hidden" />
+                    <g x-ref="pointsLayer"></g>
                 </svg>
             </div>
         </div>

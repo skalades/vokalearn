@@ -2,6 +2,7 @@ import './bootstrap';
 import './vokalearn-media';
 import './auth-login';
 import './homeroom-leger';
+import './grade-trend-chart';
 
 // Accessible global Escape handler for dialog modals & double-submit protection for standard POST forms
 document.addEventListener('keydown', (event) => {
