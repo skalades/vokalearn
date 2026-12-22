@@ -243,6 +243,19 @@
     <div class="grid lg:grid-cols-2 gap-6 mb-6">
         <div class="space-y-6">
             <x-card title="Impor Lembar Nilai Guru Mapel & Ekskul (.xlsx)" subtitle="Unggah satu atau beberapa berkas Daftar Nilai Capaian Hasil Belajar maupun Nilai Ekstrakurikuler sekaligus.">
+                <div class="flex flex-wrap items-center gap-2 mb-3 pb-3 border-b border-slate-200 text-xs">
+                    <span class="text-slate-600 font-semibold mr-1">Unduh template:</span>
+                    <a href="{{ route('homeroom.rapor.import-template', ['type' => 'mapel', 'class_id' => $schoolClass?->id, 'academic_year_id' => $activeYear?->id]) }}"
+                       class="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF2FA] hover:bg-[#D7E6F5] border border-[#647894] text-[#0B2D5C] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                        Template Nilai Mapel (.xlsx)
+                    </a>
+                    <a href="{{ route('homeroom.rapor.import-template', ['type' => 'ekskul', 'class_id' => $schoolClass?->id, 'academic_year_id' => $activeYear?->id]) }}"
+                       class="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#F3F6FB] border border-[#647894] text-[#0B2D5C] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                        Template Nilai Ekskul (.xlsx)
+                    </a>
+                </div>
                 <form action="{{ route('homeroom.rapor.import-grades') }}" method="POST" enctype="multipart/form-data" class="space-y-3 text-xs">
                     @csrf
                     <x-file-picker

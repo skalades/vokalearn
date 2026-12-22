@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Homeroom;
 
+use App\Exports\ExtracurricularGradeSheetTemplateExport;
+use App\Exports\SubjectGradeSheetTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateClassReportCardsJob;
 use App\Models\AcademicYear;
@@ -25,6 +27,8 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class RaporController extends Controller
 {
@@ -940,6 +944,83 @@ class RaporController extends Controller
         return back()->with(
             'success',
             "Impor {$stats['files_processed']} berkas selesai: {$stats['grades_imported']} nilai mapel terkunci, {$stats['report_cards_synced']} rapor tersinkronisasi, dan {$stats['ekskul_matched']} nilai ekskul diperbarui."
+        );
+    }
+
+    public function downloadImportTemplate(Request $request, string $type): BinaryFileResponse
+    {
+        abort_unless(in_array($type, ['mapel', 'ekskul'], true), 404);
+
+        $user = auth()->user();
+        $school = app(TenantContext::class)->school() ?? $user->school;
+        $teacher = $user->teacher;
+
+        $academicYears = AcademicYear::chronologicalDesc()->get();
+        $activeYear = $request->filled('academic_year_id')
+            ? ($academicYears->firstWhere('id', $request->integer('academic_year_id')) ?? $academicYears->firstWhere('is_active', true))
+            : $academicYears->firstWhere('is_active', true);
+
+        $homeroomClasses = $user->role === 'admin-sekolah'
+            ? SchoolClass::orderBy('grade_level')->orderBy('name')->get()
+            : ($teacher ? SchoolClass::where('homeroom_teacher_id', $teacher->id)->orderByDesc('grade_level')->orderBy('name')->get() : collect());
+
+        $schoolClass = $request->filled('class_id')
+            ? ($homeroomClasses->firstWhere('id', $request->integer('class_id')) ?? $homeroomClasses->first())
+            : $homeroomClasses->first();
+
+        $className = $schoolClass?->name ?? 'X Contoh 1';
+        $yearName = $activeYear?->name ?? '2025/2026';
+        $semester = strtolower((string) ($activeYear?->semester ?? 'genap'));
+        $safeClass = preg_replace('/[^A-Za-z0-9]+/', '_', strtoupper($className)) ?: 'KELAS';
+        $yearParts = explode('/', $yearName);
+        $endYear = isset($yearParts[1]) && is_numeric($yearParts[1]) ? $yearParts[1] : date('Y');
+
+        $students = $schoolClass
+            ? Student::with('user')
+                ->where('current_class_id', $schoolClass->id)
+                ->active()
+                ->get()
+                ->sortBy(fn (Student $st) => $st->user?->name ?? '')
+                ->values()
+            : collect();
+
+        if ($type === 'ekskul') {
+            $ekskulRows = $students->map(fn (Student $st) => [
+                'name' => (string) ($st->user?->name ?? ''),
+                'class_name' => $className,
+            ]);
+
+            $fileName = "TEMPLATE_NILAI_EKSKUL_{$endYear}_{$safeClass}.xlsx";
+
+            return Excel::download(
+                new ExtracurricularGradeSheetTemplateExport(
+                    className: $className,
+                    academicYearName: $yearName,
+                    students: $ekskulRows,
+                ),
+                $fileName
+            );
+        }
+
+        $mapelRows = $students->map(fn (Student $st) => [
+            'nis' => (string) ($st->nis ?? ''),
+            'nisn' => (string) ($st->nisn ?? ''),
+            'name' => (string) ($st->user?->name ?? ''),
+            'gender' => strtoupper((string) ($st->gender ?? '')),
+        ]);
+
+        $semesterSlug = strtoupper($semester === 'ganjil' ? 'GANJIL' : 'GENAP');
+        $fileName = "TEMPLATE_NILAI_MAPEL_{$semesterSlug}_{$endYear}_{$safeClass}.xlsx";
+
+        return Excel::download(
+            new SubjectGradeSheetTemplateExport(
+                className: $className,
+                academicYearName: $yearName,
+                semester: $semester,
+                students: $mapelRows,
+                schoolName: $school?->name ?? 'SMK',
+            ),
+            $fileName
         );
     }
 
