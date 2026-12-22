@@ -15,6 +15,7 @@ use App\Models\StudentRevisionRequest;
 use App\Models\SubjectFinalGrade;
 use App\Models\Teacher;
 use App\Services\AuditService;
+use App\Services\RaportLegerSyncService;
 use App\Services\ReportCardService;
 use App\Services\SchoolStorageService;
 use App\Services\StudentAcademicHistoryService;
@@ -30,9 +31,7 @@ class RaporController extends Controller
     public function index(Request $request): View
     {
         $teacher = auth()->user()->teacher;
-        $academicYears = AcademicYear::orderByDesc('name')
-            ->orderByRaw("CASE WHEN semester = 'genap' THEN 1 ELSE 0 END DESC")
-            ->get();
+        $academicYears = AcademicYear::chronologicalDesc()->get();
         $activeYear = $request->filled('academic_year_id')
             ? ($academicYears->firstWhere('id', $request->integer('academic_year_id')) ?? $academicYears->firstWhere('is_active', true))
             : $academicYears->firstWhere('is_active', true);
@@ -560,6 +559,8 @@ class RaporController extends Controller
             schoolId: $finalGrade->school_id
         );
 
+        app(RaportLegerSyncService::class)->syncMasterWorkbookIfApplicable((int) $finalGrade->school_id);
+
         return back()->with('success', "Nilai {$finalGrade->courseClass?->subject?->name} ({$finalGrade->academicYear?->label}) untuk {$student->user->name} diperbarui ke {$newScore} dan dicatat di Audit Log.");
     }
 
@@ -933,6 +934,8 @@ class RaporController extends Controller
             actorId: auth()->id(),
             allowedClassNames: $allowedClassNames
         );
+
+        app(RaportLegerSyncService::class)->syncMasterWorkbookIfApplicable((int) $school->id);
 
         return back()->with(
             'success',

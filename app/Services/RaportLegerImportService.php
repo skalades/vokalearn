@@ -129,6 +129,32 @@ class RaportLegerImportService
                 'issued_place' => 'Garut',
                 'issued_date' => '2025-06-26',
             ],
+            5 => [
+                'academic_year' => '2025/2026',
+                'semester' => 'ganjil',
+                'grade_level' => 12,
+                'class_name' => 'XII GP 1',
+                'homeroom_name' => 'Herdi Pebryana Putra, S.T.',
+                'homeroom_nip' => '199402122025211138',
+                'headmaster_title' => 'Plt Kepala Sekolah',
+                'headmaster_name' => 'Nur Al Purkon, S.Pd. M.Si.',
+                'headmaster_nip' => '197010091997021002',
+                'issued_place' => 'Garut',
+                'issued_date' => '2025-12-22',
+            ],
+            6 => [
+                'academic_year' => '2025/2026',
+                'semester' => 'genap',
+                'grade_level' => 12,
+                'class_name' => 'XII GP 1',
+                'homeroom_name' => 'Herdi Pebryana Putra, S.T.',
+                'homeroom_nip' => '199402122025211138',
+                'headmaster_title' => 'Plt Kepala Sekolah',
+                'headmaster_name' => 'Nur Al Purkon, S.Pd. M.Si.',
+                'headmaster_nip' => '197010091997021002',
+                'issued_place' => 'Garut',
+                'issued_date' => '2026-06-26',
+            ],
         ];
 
         $validStudentsByRow = collect($students)->keyBy('nck_row');
@@ -346,19 +372,31 @@ class RaportLegerImportService
                     );
                     $syncedSubjectIds[$subject->id] = true;
 
-                    $courseClassesBySlot[$slotKey] = CourseClass::withoutGlobalScopes()->updateOrCreate(
-                        [
+                    $existingCc = CourseClass::withoutGlobalScopes()
+                        ->where('academic_year_id', $academicYear->id)
+                        ->where('class_id', $schoolClass->id)
+                        ->where('subject_id', $subject->id)
+                        ->first();
+
+                    if ($existingCc) {
+                        $existingCc->update([
+                            'school_id' => $school->id,
+                            'teacher_id' => $existingCc->teacher_id ?: ($homeroomTeacher?->id ?? $defaultTeacher->id),
+                            'weekly_jp' => $subject->default_weekly_jp,
+                            'is_active' => true,
+                        ]);
+                        $courseClassesBySlot[$slotKey] = $existingCc;
+                    } else {
+                        $courseClassesBySlot[$slotKey] = CourseClass::withoutGlobalScopes()->create([
+                            'school_id' => $school->id,
                             'academic_year_id' => $academicYear->id,
                             'class_id' => $schoolClass->id,
                             'subject_id' => $subject->id,
-                        ],
-                        [
-                            'school_id' => $school->id,
                             'teacher_id' => $homeroomTeacher?->id ?? $defaultTeacher->id,
                             'weekly_jp' => $subject->default_weekly_jp,
                             'is_active' => true,
-                        ]
-                    );
+                        ]);
+                    }
                 }
 
                 foreach ($semPayload['records'] as $rec) {
@@ -687,8 +725,10 @@ class RaportLegerImportService
                     continue;
                 }
 
-                $strength = $this->cleanCompetencyText($this->mapVal($sheet, $r, $slotMeta['desc1']));
-                $guidance = $this->cleanCompetencyText($this->mapVal($sheet, $r, $slotMeta['desc2']));
+                $rawDesc1 = $this->mapVal($sheet, $r, $slotMeta['desc1']);
+                $rawDesc2 = $this->mapVal($sheet, $r, $slotMeta['desc2']);
+                $strength = $this->cleanCompetencyText($rawDesc1, $cleaningNotes, "NCK SEM {$semNum}");
+                $guidance = $this->cleanCompetencyText($rawDesc2, $cleaningNotes, "NCK SEM {$semNum}");
                 $combined = collect([$strength, $guidance])->filter()->implode(' ');
 
                 $grades[$col] = [
@@ -804,6 +844,9 @@ class RaportLegerImportService
         if ($semNum === 1) {
             $cleaningNotes[] = 'NCK SEM 1: Rumus Jumlah Nilai & Peringkat dihitung ulang menyertakan nilai PAI (memperbaiki bug rumus Excel CG8 yang melewatkan kolom G).';
         }
+        if ($semNum === 5) {
+            $cleaningNotes[] = 'NCK SEM 5: Rumus Jumlah Nilai & Peringkat dihitung ulang menyertakan nilai PJOK (memperbaiki bug rumus Excel CG8 yang melewatkan kolom P).';
+        }
 
         return [
             'semester_number' => $semNum,
@@ -856,7 +899,7 @@ class RaportLegerImportService
         return "{$prefix}-{$gradeLevel}";
     }
 
-    protected function cleanCompetencyText(mixed $val): ?string
+    protected function cleanCompetencyText(mixed $val, ?array &$cleaningNotes = null, string $contextLabel = 'Leger'): ?string
     {
         if ($val === null) {
             return null;
@@ -876,6 +919,34 @@ class RaportLegerImportService
 
         $s = str_ireplace('Perlu bantuam ', 'Perlu bantuan ', $s);
         $s = str_ireplace('Menunujukkan ', 'Menunjukkan ', $s);
+
+        $uudFixed = preg_replace(
+            '/\b(Undang-Undang\s+Dasar\s+Negara\s+Republik\s+Indonesia\s+Tahun)\s+(?!1945\b)(?:19[4-9]\d|20\d{2})\b/iu',
+            '$1 1945',
+            $s,
+            -1,
+            $uudCount
+        ) ?? $s;
+        if ($uudCount > 0) {
+            $s = $uudFixed;
+            if ($cleaningNotes !== null) {
+                $cleaningNotes[] = "{$contextLabel}: Anomali drag-fill tahun UUD NRI (1946..1977) dinormalisasi kembali menjadi 'Tahun 1945'.";
+            }
+        }
+
+        $ibrahimFixed = preg_replace(
+            '/(al-Baqarah\s*:\s*155\s*-\s*156\s+dan\s+Q\.?S\.?\s+Ibrahim\s*:\s*)(?!9\b)\d+\b/iu',
+            '${1}9',
+            $s,
+            -1,
+            $ibrahimCount
+        ) ?? $s;
+        if ($ibrahimCount > 0) {
+            $s = $ibrahimFixed;
+            if ($cleaningNotes !== null) {
+                $cleaningNotes[] = "{$contextLabel}: Anomali drag-fill nomor ayat 'Q.S Ibrahim : 10..73' dinormalisasi kembali menjadi 'Q.S Ibrahim : 9'.";
+            }
+        }
 
         return $s;
     }
@@ -1079,6 +1150,23 @@ class RaportLegerImportService
                     }
                 }
 
+                // Match "Wali Kelas,"
+                if (preg_match('/^Wali\s*Kelas\s*,?$/iu', $val)) {
+                    for ($nr = $r + 2; $nr <= min($maxRow, $r + 6); $nr++) {
+                        $candidateHomeroom = $this->cleanText($rSheet[$nr][$col] ?? null);
+                        if ($candidateHomeroom && ! str_starts_with(strtoupper($candidateHomeroom), 'NIP') && ! str_contains($candidateHomeroom, '....')) {
+                            $normalizedHr = preg_replace('/,\s*(S\.T|M\.T|S\.Pd|M\.Pd|M\.Si)$/iu', ', $1.', $candidateHomeroom) ?? $candidateHomeroom;
+                            $meta['homeroom_name'] = $normalizedHr;
+                            $nipLine = (string) ($rSheet[$nr + 1][$col] ?? '');
+                            $digits = preg_replace('/\D/', '', $nipLine) ?? '';
+                            if (strlen($digits) >= 8) {
+                                $meta['homeroom_nip'] = $digits;
+                            }
+                            break;
+                        }
+                    }
+                }
+
                 // Match "Kepala Sekolah," or "Plt Kepala Sekolah,"
                 if (preg_match('/^(Plt\.?\s*Kepala\s*Sekolah|Kepala\s*Sekolah)\s*,?$/iu', $val, $tm)) {
                     $meta['headmaster_title'] = rtrim(trim($tm[1]), ',');
@@ -1254,8 +1342,15 @@ class RaportLegerImportService
             ->whereHas('user', fn ($q) => $q->where('name', 'like', "%{$baseName}%"))
             ->first();
         if ($byName) {
-            if ($cleanNip && ! $byName->nip) {
-                $byName->update(['nip' => $cleanNip]);
+            if ($cleanNip && $byName->nip !== $cleanNip) {
+                $nipTaken = Teacher::withoutGlobalScopes()
+                    ->where('school_id', $school->id)
+                    ->where('nip', $cleanNip)
+                    ->where('id', '!=', $byName->id)
+                    ->exists();
+                if (! $nipTaken) {
+                    $byName->update(['nip' => $cleanNip]);
+                }
             }
 
             return $byName;

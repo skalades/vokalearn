@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\RaportLegerSyncService;
 use App\Services\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -51,6 +52,7 @@ class IdentifyTenant
         }
 
         $tenant->setSchool($school);
+        RaportLegerSyncService::flushPendingSyncIfUnlocked();
 
         return $next($request);
     }

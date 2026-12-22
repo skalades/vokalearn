@@ -31,7 +31,7 @@ class AcademicMasterController extends Controller
     public function index(): View
     {
         return view('admin.academic.index', [
-            'academicYears' => AcademicYear::orderByDesc('id')->get(),
+            'academicYears' => AcademicYear::chronologicalDesc()->get(),
             'majors' => Major::with('headTeacher.user')->withCount('classes')->get(),
             'classes' => SchoolClass::with(['major', 'homeroomTeacher.user'])->withCount('students')->orderBy('grade_level')->get(),
             'subjects' => Subject::with('major')->orderBy('category')->orderBy('grade_level')->get(),

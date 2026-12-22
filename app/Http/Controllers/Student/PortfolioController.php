@@ -41,18 +41,18 @@ class PortfolioController extends Controller
         $reportCards = ReportCard::with(['academicYear', 'schoolClass'])
             ->where('student_id', $student->id)
             ->released()
-            ->latest()
+            ->chronologicalDesc()
             ->get();
 
         $pklReport = ReportCard::where('student_id', $student->id)
             ->whereNotNull('pkl_summary')
             ->released()
-            ->latest('id')
+            ->chronologicalDesc()
             ->first();
 
         $enrollments = StudentEnrollment::with(['academicYear', 'schoolClass.major'])
             ->where('student_id', $student->id)
-            ->latest('id')
+            ->chronologicalDesc()
             ->get();
 
         $activeYear = AcademicYear::where('is_active', true)->first();
@@ -83,6 +83,7 @@ class PortfolioController extends Controller
             ->get();
 
         $history = $historyService->buildStudentHistory($student, true);
+        $biodataGroups = StudentRevisionService::BIODATA_GROUPS;
         $biodataFields = StudentRevisionService::BIODATA_FIELDS;
         $revisionService = app(StudentRevisionService::class);
         $biodataCurrentValues = [];
@@ -100,6 +101,21 @@ class PortfolioController extends Controller
             ->latest('id')
             ->get();
 
+        $pendingBiodataMap = $revisions
+            ->where('status', 'pending')
+            ->where('request_type', 'biodata')
+            ->keyBy('target_field')
+            ->map(fn (StudentRevisionRequest $r) => $r->proposed_value)
+            ->all();
+
+        $pendingGradeMap = $revisions
+            ->where('status', 'pending')
+            ->where('request_type', 'grade')
+            ->whereNotNull('subject_final_grade_id')
+            ->keyBy('subject_final_grade_id')
+            ->map(fn (StudentRevisionRequest $r) => $r->proposed_value)
+            ->all();
+
         return view('student.portfolio', compact(
             'student',
             'activeYear',
@@ -113,8 +129,11 @@ class PortfolioController extends Controller
             'pklReport',
             'enrollments',
             'history',
+            'biodataGroups',
             'biodataFields',
             'biodataCurrentValues',
+            'pendingBiodataMap',
+            'pendingGradeMap',
             'revisions'
         ));
     }

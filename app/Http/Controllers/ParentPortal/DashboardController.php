@@ -67,6 +67,7 @@ class DashboardController extends Controller
                 'report_cards' => ReportCard::with('academicYear')
                     ->where('student_id', $student->id)
                     ->released()
+                    ->chronologicalDesc()
                     ->get(),
             ];
         });

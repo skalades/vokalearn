@@ -151,12 +151,80 @@ class SubjectGradeSheetImportTest extends TestCase
             ->get(route('homeroom.rapor.pdf', $afraSem6Rc))
             ->assertOk();
 
-        // Cross-grade subject trend chart links grade 10 -> 11 -> 12 subjects seamlessly
+        // Cross-grade subject trend chart links grade 10 -> 11 -> 12 subjects seamlessly across Semesters 1..6
         $history = app(StudentAcademicHistoryService::class)->buildStudentHistory($afra);
         $this->assertArrayHasKey('UMM-PAI', $history['subject_series']);
-        $this->assertCount(4, $history['subject_series']['UMM-PAI']['points']);
-        $this->assertCount(5, $history['subject_series']['KEJ-MTK']['points']);
-        $this->assertCount(5, $history['subject_series']['UMM-PKN']['points']);
+        $this->assertCount(5, $history['subject_series']['UMM-PAI']['points']);
+        $this->assertCount(6, $history['subject_series']['KEJ-MTK']['points']);
+        $this->assertCount(6, $history['subject_series']['UMM-PKN']['points']);
+
+        // Student portfolio renders all 6 semester report cards in strict chronological order (Sem 6 -> Sem 1)
+        // regardless of database insertion timestamp / ID order
+        $this->actingAs($afra->user)
+            ->get(route('student.portfolio'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                '2025/2026 (Genap)',
+                '2025/2026 (Ganjil)',
+                '2024/2025 (Genap)',
+                '2024/2025 (Ganjil)',
+                '2023/2024 (Genap)',
+                '2023/2024 (Ganjil)',
+            ]);
+    }
+
+    public function test_imports_six_2025_2026_ganjil_subject_workbooks_with_drag_fill_and_pai_inference_fixes(): void
+    {
+        $ganjilDir = storage_path('app/backups/raw-2025-2026-ganjil');
+        $this->assertDirectoryExists($ganjilDir);
+
+        $school = School::where('npsn', '20209203')->firstOrFail();
+        app(TenantContext::class)->setSchool($school);
+
+        $fileSpecs = [];
+        foreach (glob($ganjilDir.'/*.xlsx') ?: [] as $path) {
+            $fileSpecs[] = [
+                'path' => $path,
+                'original_name' => basename($path),
+            ];
+        }
+        $this->assertCount(6, $fileSpecs);
+
+        $stats = app(SubjectGradeSheetImportService::class)->importFilesToDatabase(
+            fileSpecs: $fileSpecs,
+            school: $school,
+            syncActiveClassProgression: false,
+            activateLatestAcademicYear: false
+        );
+
+        $this->assertSame(6, $stats['files_processed']);
+        $this->assertSame(17, $stats['subject_sheets_scored']);
+        $this->assertSame(584, $stats['grades_imported']);
+        $this->assertDatabaseMissing('subjects', ['name' => 'Mata Pelajaran Umum']);
+
+        $ayGanjil = AcademicYear::where('school_id', $school->id)->where('name', '2025/2026')->where('semester', 'ganjil')->firstOrFail();
+        $afra = Student::where('nisn', '0077127165')->firstOrFail();
+        $afraSej = SubjectFinalGrade::where('student_id', $afra->id)
+            ->where('academic_year_id', $ayGanjil->id)
+            ->whereHas('courseClass.subject', fn ($q) => $q->where('code', 'UMM-SEJ-12'))
+            ->firstOrFail();
+        $this->assertEquals(84.0, (float) $afraSej->numeric_score);
+
+        $yulia = Student::where('nisn', '0085625186')->firstOrFail();
+
+        $yuliaPai = SubjectFinalGrade::where('student_id', $yulia->id)
+            ->where('academic_year_id', $ayGanjil->id)
+            ->whereHas('courseClass.subject', fn ($q) => $q->where('code', 'UMM-PAI-12'))
+            ->firstOrFail();
+        $yuliaPkn = SubjectFinalGrade::where('student_id', $yulia->id)
+            ->where('academic_year_id', $ayGanjil->id)
+            ->whereHas('courseClass.subject', fn ($q) => $q->where('code', 'UMM-PKN-12'))
+            ->firstOrFail();
+
+        $this->assertStringContainsString('Q.S Ibrahim : 9', (string) $yuliaPai->competency_description);
+        $this->assertStringNotContainsString('Q.S Ibrahim : 73', (string) $yuliaPai->competency_description);
+        $this->assertStringContainsString('Tahun 1945', (string) $yuliaPkn->competency_description);
+        $this->assertStringNotContainsString('Tahun 1977', (string) $yuliaPkn->competency_description);
     }
 
     public function test_homeroom_teacher_can_upload_multiple_grade_workbooks_via_web_endpoint(): void

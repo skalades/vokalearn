@@ -8,32 +8,48 @@ use App\Models\StudentRevisionRequest;
 use App\Models\SubjectFinalGrade;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class StudentRevisionService
 {
+    public const BIODATA_GROUPS = [
+        'pribadi' => [
+            'title' => 'Data Pribadi Siswa',
+            'subtitle' => 'Identitas diri sesuai Akta Kelahiran, Kartu Keluarga, dan Ijazah SMP/MTs.',
+        ],
+        'orang_tua' => [
+            'title' => 'Data Orang Tua (Ayah & Ibu)',
+            'subtitle' => 'Data orang tua kandung dan nomor WhatsApp aktif untuk informasi akademik.',
+        ],
+        'wali' => [
+            'title' => 'Data Wali (Opsional)',
+            'subtitle' => 'Diisi apabila siswa tinggal bersama wali selain orang tua kandung.',
+        ],
+    ];
+
     public const BIODATA_FIELDS = [
-        'name' => ['label' => 'Nama Lengkap', 'target' => 'user', 'type' => 'string'],
-        'gender' => ['label' => 'Jenis Kelamin (L/P)', 'target' => 'student', 'type' => 'gender'],
-        'birth_place' => ['label' => 'Tempat Lahir', 'target' => 'student', 'type' => 'string'],
-        'birth_date' => ['label' => 'Tanggal Lahir', 'target' => 'student', 'type' => 'date'],
-        'religion' => ['label' => 'Agama', 'target' => 'student', 'type' => 'string'],
-        'family_status' => ['label' => 'Status dalam Keluarga', 'target' => 'student', 'type' => 'string'],
-        'child_order' => ['label' => 'Anak Ke', 'target' => 'student', 'type' => 'integer'],
-        'address' => ['label' => 'Alamat Siswa', 'target' => 'student', 'type' => 'string'],
-        'phone' => ['label' => 'Nomor Telepon Siswa', 'target' => 'student', 'type' => 'string'],
-        'origin_school' => ['label' => 'Sekolah Asal', 'target' => 'student', 'type' => 'string'],
-        'father_name' => ['label' => 'Nama Ayah', 'target' => 'student', 'type' => 'string'],
-        'father_occupation' => ['label' => 'Pekerjaan Ayah', 'target' => 'student', 'type' => 'string'],
-        'mother_name' => ['label' => 'Nama Ibu', 'target' => 'student', 'type' => 'string'],
-        'mother_occupation' => ['label' => 'Pekerjaan Ibu', 'target' => 'student', 'type' => 'string'],
-        'parent_address' => ['label' => 'Alamat Orang Tua', 'target' => 'student', 'type' => 'string'],
-        'parent_phone_wa' => ['label' => 'Nomor WhatsApp Orang Tua', 'target' => 'student', 'type' => 'string'],
-        'guardian_name' => ['label' => 'Nama Wali', 'target' => 'student', 'type' => 'string'],
-        'guardian_address' => ['label' => 'Alamat Wali', 'target' => 'student', 'type' => 'string'],
-        'guardian_phone' => ['label' => 'Nomor Telepon Wali', 'target' => 'student', 'type' => 'string'],
-        'guardian_occupation' => ['label' => 'Pekerjaan Wali', 'target' => 'student', 'type' => 'string'],
+        'name' => ['label' => 'Nama Lengkap', 'target' => 'user', 'type' => 'string', 'group' => 'pribadi', 'placeholder' => 'Nama lengkap sesuai Ijazah / Akta'],
+        'gender' => ['label' => 'Jenis Kelamin', 'target' => 'student', 'type' => 'gender', 'group' => 'pribadi', 'placeholder' => 'Pilih L atau P'],
+        'birth_place' => ['label' => 'Tempat Lahir', 'target' => 'student', 'type' => 'string', 'group' => 'pribadi', 'placeholder' => 'Contoh: Garut'],
+        'birth_date' => ['label' => 'Tanggal Lahir', 'target' => 'student', 'type' => 'date', 'group' => 'pribadi', 'placeholder' => 'YYYY-MM-DD'],
+        'religion' => ['label' => 'Agama', 'target' => 'student', 'type' => 'string', 'group' => 'pribadi', 'placeholder' => 'Contoh: Islam'],
+        'family_status' => ['label' => 'Status dalam Keluarga', 'target' => 'student', 'type' => 'string', 'group' => 'pribadi', 'placeholder' => 'Contoh: Anak Kandung'],
+        'child_order' => ['label' => 'Anak Ke', 'target' => 'student', 'type' => 'integer', 'group' => 'pribadi', 'placeholder' => 'Contoh: 1'],
+        'phone' => ['label' => 'Nomor Telepon Siswa', 'target' => 'student', 'type' => 'string', 'group' => 'pribadi', 'placeholder' => 'Contoh: 0812xxxxxxxx'],
+        'origin_school' => ['label' => 'Sekolah Asal (SMP/MTs)', 'target' => 'student', 'type' => 'string', 'group' => 'pribadi', 'placeholder' => 'Contoh: SMPN 1 Garut'],
+        'address' => ['label' => 'Alamat Siswa', 'target' => 'student', 'type' => 'text', 'group' => 'pribadi', 'wide' => true, 'placeholder' => 'Jalan / Kampung, RT/RW, Desa/Kelurahan, Kecamatan'],
+        'father_name' => ['label' => 'Nama Ayah', 'target' => 'student', 'type' => 'string', 'group' => 'orang_tua', 'placeholder' => 'Nama lengkap ayah'],
+        'father_occupation' => ['label' => 'Pekerjaan Ayah', 'target' => 'student', 'type' => 'string', 'group' => 'orang_tua', 'placeholder' => 'Contoh: Wiraswasta'],
+        'mother_name' => ['label' => 'Nama Ibu', 'target' => 'student', 'type' => 'string', 'group' => 'orang_tua', 'placeholder' => 'Nama lengkap ibu'],
+        'mother_occupation' => ['label' => 'Pekerjaan Ibu', 'target' => 'student', 'type' => 'string', 'group' => 'orang_tua', 'placeholder' => 'Contoh: Mengurus Rumah Tangga'],
+        'parent_phone_wa' => ['label' => 'Nomor WhatsApp Orang Tua', 'target' => 'student', 'type' => 'string', 'group' => 'orang_tua', 'placeholder' => 'Contoh: 0813xxxxxxxx'],
+        'parent_address' => ['label' => 'Alamat Orang Tua', 'target' => 'student', 'type' => 'text', 'group' => 'orang_tua', 'wide' => true, 'placeholder' => 'Alamat lengkap orang tua sesuai KK'],
+        'guardian_name' => ['label' => 'Nama Wali', 'target' => 'student', 'type' => 'string', 'group' => 'wali', 'placeholder' => 'Kosongkan jika tidak ada wali'],
+        'guardian_occupation' => ['label' => 'Pekerjaan Wali', 'target' => 'student', 'type' => 'string', 'group' => 'wali', 'placeholder' => 'Pekerjaan wali'],
+        'guardian_phone' => ['label' => 'Nomor Telepon Wali', 'target' => 'student', 'type' => 'string', 'group' => 'wali', 'placeholder' => 'Nomor telepon wali'],
+        'guardian_address' => ['label' => 'Alamat Wali', 'target' => 'student', 'type' => 'text', 'group' => 'wali', 'wide' => true, 'placeholder' => 'Alamat lengkap wali'],
     ];
 
     public function __construct(
@@ -103,6 +119,121 @@ class StudentRevisionService
         return $revision;
     }
 
+    /**
+     * Submit multiple changed biodata fields at once from the inline inspection sheet.
+     * Only fields whose normalized value differs from the currently stored value are queued.
+     *
+     * @param  array<string, mixed>  $proposedFields
+     * @return Collection<int, StudentRevisionRequest>
+     */
+    public function submitBatchBiodataRevisions(
+        Student $student,
+        User $requester,
+        array $proposedFields,
+        string $reason,
+        ?UploadedFile $attachment = null
+    ): Collection {
+        $student->loadMissing('user');
+        $changes = [];
+        $errors = [];
+
+        foreach ($proposedFields as $field => $rawVal) {
+            if (! isset(self::BIODATA_FIELDS[$field])) {
+                continue;
+            }
+
+            $submitted = trim((string) ($rawVal ?? ''));
+            $current = trim((string) ($this->getCurrentBiodataValue($student, $field) ?? ''));
+
+            if ($submitted === $current || $submitted === '') {
+                continue;
+            }
+
+            try {
+                $normalized = $this->normalizeFieldValue($field, $submitted);
+            } catch (ValidationException $e) {
+                $label = self::BIODATA_FIELDS[$field]['label'];
+                $msg = collect($e->errors())->flatten()->first() ?? "Format {$label} tidak valid.";
+                $errors["biodata.{$field}"] = "{$label}: {$msg}";
+
+                continue;
+            }
+
+            if ($normalized === $current) {
+                continue;
+            }
+
+            $changes[$field] = [
+                'old' => $current !== '' ? $current : null,
+                'proposed' => $normalized,
+            ];
+        }
+
+        if (! empty($errors)) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        if (empty($changes)) {
+            throw ValidationException::withMessages([
+                'biodata' => 'Belum ada perubahan pada kolom biodata. Silakan ubah minimal satu kolom yang keliru atau masih kosong terlebih dahulu.',
+            ]);
+        }
+
+        $attachmentPath = $attachment
+            ? $this->storage->storeFile($attachment, $student->school_id, 'revisions', false)
+            : null;
+
+        return DB::transaction(function () use ($student, $requester, $changes, $reason, $attachmentPath) {
+            $created = collect();
+            $trimmedReason = trim($reason);
+
+            foreach ($changes as $field => $pair) {
+                $existingPending = StudentRevisionRequest::where('student_id', $student->id)
+                    ->where('request_type', 'biodata')
+                    ->where('target_field', $field)
+                    ->where('status', 'pending')
+                    ->latest('id')
+                    ->first();
+
+                if ($existingPending) {
+                    $existingPending->update([
+                        'requested_by_user_id' => $requester->id,
+                        'old_value' => $pair['old'],
+                        'proposed_value' => $pair['proposed'],
+                        'reason' => $trimmedReason,
+                        'attachment_path' => $attachmentPath ?? $existingPending->attachment_path,
+                    ]);
+                    $revision = $existingPending->fresh();
+                } else {
+                    $revision = StudentRevisionRequest::create([
+                        'school_id' => $student->school_id,
+                        'student_id' => $student->id,
+                        'requested_by_user_id' => $requester->id,
+                        'request_type' => 'biodata',
+                        'target_field' => $field,
+                        'old_value' => $pair['old'],
+                        'proposed_value' => $pair['proposed'],
+                        'reason' => $trimmedReason,
+                        'attachment_path' => $attachmentPath,
+                        'status' => 'pending',
+                    ]);
+                }
+
+                $this->audit->record(
+                    action: 'revision.biodata_requested',
+                    model: $revision,
+                    oldValues: [$field => $pair['old']],
+                    newValues: [$field => $pair['proposed'], 'reason' => $trimmedReason],
+                    schoolId: $student->school_id
+                );
+
+                $created->push($revision);
+            }
+
+            return $created;
+        });
+    }
+
     public function submitGradeRevision(
         Student $student,
         User $requester,
@@ -166,13 +297,181 @@ class StudentRevisionService
         return $revision;
     }
 
+    /**
+     * Submit multiple subject score corrections across one or more semesters in a single request.
+     *
+     * @param  array<int|string, mixed>  $proposedScores  Map of [subject_final_grade_id => proposed_score]
+     * @return Collection<int, StudentRevisionRequest>
+     */
+    public function submitBatchGradeRevisions(
+        Student $student,
+        User $requester,
+        Collection $lockedGradesById,
+        array $proposedScores,
+        string $reason,
+        ?UploadedFile $attachment = null
+    ): Collection {
+        $changes = [];
+        $errors = [];
+
+        foreach ($proposedScores as $rawGradeId => $rawScore) {
+            $trimmed = trim((string) ($rawScore ?? ''));
+            if ($trimmed === '') {
+                continue;
+            }
+
+            $gradeId = (int) $rawGradeId;
+            /** @var SubjectFinalGrade|null $grade */
+            $grade = $lockedGradesById->get($gradeId);
+            if (! $grade) {
+                abort(404);
+            }
+
+            try {
+                $normalized = $this->normalizeScoreValue($trimmed);
+            } catch (ValidationException $e) {
+                $subjName = $grade->courseClass?->subject?->name ?? "Mapel #{$gradeId}";
+                $msg = collect($e->errors())->flatten()->first() ?? 'Nilai tidak valid.';
+                $errors["grades.{$gradeId}"] = "{$subjName}: {$msg}";
+
+                continue;
+            }
+
+            $currentFloat = $grade->numeric_score !== null ? round((float) $grade->numeric_score, 2) : null;
+            if ($currentFloat !== null && abs($currentFloat - (float) $normalized) < 0.001) {
+                continue;
+            }
+
+            $changes[$gradeId] = [
+                'grade' => $grade,
+                'old' => $grade->numeric_score !== null ? (string) $grade->numeric_score : null,
+                'proposed' => $normalized,
+            ];
+        }
+
+        if (! empty($errors)) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        if (empty($changes)) {
+            throw ValidationException::withMessages([
+                'grades' => 'Belum ada koreksi nilai yang berbeda dari nilai tercatat. Isi kolom Nilai Seharusnya pada mata pelajaran yang ingin dikoreksi.',
+            ]);
+        }
+
+        $attachmentPath = $attachment
+            ? $this->storage->storeFile($attachment, $student->school_id, 'revisions', false)
+            : null;
+
+        return DB::transaction(function () use ($student, $requester, $changes, $reason, $attachmentPath) {
+            $created = collect();
+            $trimmedReason = trim($reason);
+
+            foreach ($changes as $gradeId => $item) {
+                /** @var SubjectFinalGrade $grade */
+                $grade = $item['grade'];
+                $grade->loadMissing(['courseClass.schoolClass', 'courseClass.subject', 'academicYear']);
+
+                $existingPending = StudentRevisionRequest::where('student_id', $student->id)
+                    ->where('request_type', 'grade')
+                    ->where('subject_final_grade_id', $gradeId)
+                    ->where('target_field', 'numeric_score')
+                    ->where('status', 'pending')
+                    ->latest('id')
+                    ->first();
+
+                if ($existingPending) {
+                    $existingPending->update([
+                        'requested_by_user_id' => $requester->id,
+                        'old_value' => $item['old'],
+                        'proposed_value' => $item['proposed'],
+                        'reason' => $trimmedReason,
+                        'attachment_path' => $attachmentPath ?? $existingPending->attachment_path,
+                    ]);
+                    $revision = $existingPending->fresh();
+                } else {
+                    $revision = StudentRevisionRequest::create([
+                        'school_id' => $student->school_id,
+                        'student_id' => $student->id,
+                        'requested_by_user_id' => $requester->id,
+                        'request_type' => 'grade',
+                        'subject_final_grade_id' => $grade->id,
+                        'academic_year_id' => $grade->academic_year_id,
+                        'school_class_id' => $grade->courseClass?->class_id,
+                        'target_field' => 'numeric_score',
+                        'old_value' => $item['old'],
+                        'proposed_value' => $item['proposed'],
+                        'reason' => $trimmedReason,
+                        'attachment_path' => $attachmentPath,
+                        'status' => 'pending',
+                    ]);
+                }
+
+                $this->audit->record(
+                    action: 'revision.grade_requested',
+                    model: $revision,
+                    oldValues: [
+                        'subject' => $grade->courseClass?->subject?->name,
+                        'academic_year' => $grade->academicYear?->label,
+                        'class' => $grade->courseClass?->schoolClass?->name,
+                        'numeric_score' => $item['old'],
+                    ],
+                    newValues: [
+                        'numeric_score' => $item['proposed'],
+                        'reason' => $trimmedReason,
+                    ],
+                    schoolId: $student->school_id
+                );
+
+                $created->push($revision);
+            }
+
+            return $created;
+        });
+    }
+
+    /**
+     * Approve multiple pending revisions in a single transaction.
+     *
+     * @param  Collection<int, StudentRevisionRequest>  $revisions
+     * @param  array<int|string, string|null>  $approvedValues
+     */
+    public function approveBatch(
+        Collection $revisions,
+        User $reviewer,
+        array $approvedValues = [],
+        ?string $reviewerNotes = null
+    ): int {
+        return DB::transaction(function () use ($revisions, $reviewer, $approvedValues, $reviewerNotes) {
+            $count = 0;
+            foreach ($revisions as $rev) {
+                if (! $rev->isPending()) {
+                    continue;
+                }
+                $overrideVal = $approvedValues[$rev->id] ?? $approvedValues[(string) $rev->id] ?? null;
+                $this->approve($rev, $reviewer, $overrideVal, $reviewerNotes, syncWorkbook: false);
+                $count++;
+            }
+
+            if ($count > 0) {
+                $firstSchoolId = (int) ($revisions->first()?->school_id ?? $reviewer->school_id);
+                if ($firstSchoolId > 0) {
+                    app(RaportLegerSyncService::class)->syncMasterWorkbookIfApplicable($firstSchoolId);
+                }
+            }
+
+            return $count;
+        });
+    }
+
     public function approve(
         StudentRevisionRequest $revision,
         User $reviewer,
         ?string $approvedValue = null,
-        ?string $reviewerNotes = null
+        ?string $reviewerNotes = null,
+        bool $syncWorkbook = true
     ): StudentRevisionRequest {
-        return DB::transaction(function () use ($revision, $reviewer, $approvedValue, $reviewerNotes) {
+        $result = DB::transaction(function () use ($revision, $reviewer, $approvedValue, $reviewerNotes) {
             $revision = StudentRevisionRequest::withoutGlobalScopes()->lockForUpdate()->findOrFail($revision->id);
             if (! $revision->isPending()) {
                 throw ValidationException::withMessages(['status' => 'Pengajuan perbaikan ini sudah diproses sebelumnya.']);
@@ -281,6 +580,12 @@ class StudentRevisionService
 
             return $revision->fresh();
         });
+
+        if ($syncWorkbook) {
+            app(RaportLegerSyncService::class)->syncMasterWorkbookIfApplicable((int) $result->school_id);
+        }
+
+        return $result;
     }
 
     public function reject(StudentRevisionRequest $revision, User $reviewer, string $reviewerNotes): StudentRevisionRequest
@@ -308,6 +613,12 @@ class StudentRevisionService
 
             return $revision->fresh();
         });
+
+        if ($syncWorkbook) {
+            app(RaportLegerSyncService::class)->syncMasterWorkbookIfApplicable((int) $result->school_id);
+        }
+
+        return $result;
     }
 
     protected function normalizeFieldValue(string $field, string $value): string

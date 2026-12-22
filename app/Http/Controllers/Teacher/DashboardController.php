@@ -16,7 +16,7 @@ class DashboardController extends Controller
     public function __invoke(Request $request): View
     {
         $teacher = auth()->user()->teacher;
-        $academicYears = AcademicYear::orderByDesc('id')->get();
+        $academicYears = AcademicYear::chronologicalDesc()->get();
         $activeYear = $request->filled('academic_year_id')
             ? ($academicYears->firstWhere('id', $request->integer('academic_year_id')) ?? $academicYears->firstWhere('is_active', true))
             : $academicYears->firstWhere('is_active', true);

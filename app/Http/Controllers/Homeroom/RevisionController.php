@@ -103,4 +103,37 @@ class RevisionController extends Controller
 
         return back()->with('success', "Pengajuan perbaikan milik {$revision->student->user->name} telah ditolak.");
     }
+
+    public function approveBatch(Request $request, StudentRevisionService $service): RedirectResponse
+    {
+        $data = $request->validate([
+            'revision_ids' => ['required', 'array', 'min:1'],
+            'revision_ids.*' => ['integer'],
+            'approved_values' => ['nullable', 'array'],
+            'approved_values.*' => ['nullable', 'string', 'max:500'],
+            'reviewer_notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $revisions = StudentRevisionRequest::with('student.currentClass')
+            ->whereIn('id', $data['revision_ids'])
+            ->where('status', 'pending')
+            ->get();
+
+        if ($revisions->isEmpty()) {
+            return back()->with('error', 'Tidak ada pengajuan berstatus menunggu yang dipilih.');
+        }
+
+        foreach ($revisions as $revision) {
+            $this->authorize('reviewRevisions', $revision->student);
+        }
+
+        $count = $service->approveBatch(
+            revisions: $revisions,
+            reviewer: auth()->user(),
+            approvedValues: $data['approved_values'] ?? [],
+            reviewerNotes: $data['reviewer_notes'] ?? null
+        );
+
+        return back()->with('success', "{$count} pengajuan perbaikan berhasil disetujui dan langsung diterapkan sekaligus.");
+    }
 }

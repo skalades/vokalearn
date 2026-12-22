@@ -95,6 +95,24 @@
             if (!pts.length) return null;
             if (this.selectedIndex !== null && pts[this.selectedIndex]) return pts[this.selectedIndex];
             return pts[pts.length - 1];
+        },
+        get missingSemestersText() {
+            const pts = this.activeSeries.points || [];
+            const nums = pts
+                .map(p => {
+                    const m = String(p.short_label || '').match(/(\d+)/);
+                    return m ? parseInt(m[1], 10) : null;
+                })
+                .filter(n => n !== null);
+            if (nums.length < 2) return '';
+            const minN = Math.min(...nums);
+            const maxN = Math.max(...nums);
+            const present = new Set(nums);
+            const missing = [];
+            for (let s = minN; s <= maxN; s++) {
+                if (!present.has(s)) missing.push('Semester ' + s);
+            }
+            return missing.join(', ');
         }
     }"
 >
@@ -278,5 +296,9 @@
                 </table>
             </div>
         </details>
+
+        <p x-show="missingSemestersText !== ''" x-cloak class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-700/40 text-amber-950 text-xs">
+            <strong>Keterangan arsip:</strong> Nilai pada <strong x-text="missingSemestersText"></strong> belum tersedia karena berkas nilai semester tersebut belum diunggah oleh Guru Mapel / Wali Kelas.
+        </p>
     @endif
 </div>

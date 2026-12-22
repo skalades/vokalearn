@@ -61,7 +61,7 @@ class PublicVerifyController extends Controller
             ->where('student_id', $student->id)
             ->whereNotNull('pkl_summary')
             ->released()
-            ->latest('id')
+            ->chronologicalDesc()
             ->first();
 
         $portfolioQrDataUri = $qr->dataUri(route('public.portfolio', $student->nisn), 96);

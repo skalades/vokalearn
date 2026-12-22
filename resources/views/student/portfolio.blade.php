@@ -7,7 +7,7 @@
     $portfolioTabs = [
         ['id' => 'dokumen', 'label' => 'Rapor', 'count' => $reportCards->count() + $certificates->count()],
         ['id' => 'nilai', 'label' => 'Grafik & Nilai', 'count' => $gradesCount],
-        ['id' => 'revisi', 'label' => 'Ajukan Revisi', 'count' => $revisionsCount],
+        ['id' => 'revisi', 'label' => 'Periksa & Revisi Data', 'count' => $revisionsCount],
         ['id' => 'karya', 'label' => 'Karya & PKL', 'count' => $portfolios->count()],
         ['id' => 'riwayat', 'label' => 'Riwayat', 'count' => ($enrollments ?? collect())->count()],
     ];
@@ -236,11 +236,11 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h2 class="text-base font-extrabold font-space text-[#0B2D5C]">Arsip nilai per semester</h2>
-                            <p class="text-xs text-slate-600 mt-0.5">Menemukan nilai yang keliru di semester lalu? Ajukan perbaikan lewat tab Ajukan Revisi.</p>
+                            <p class="text-xs text-slate-600 mt-0.5">Menemukan nilai yang keliru di semester lalu? Periksa dan koreksi langsung semua mapel sekaligus.</p>
                         </div>
-                        <button type="button" @click="activeTab = 'revisi'"
+                        <button type="button" @click="activeTab = 'revisi'; $dispatch('open-revisi-sub', 'nilai')"
                                 class="cursor-pointer min-h-[44px] px-3.5 py-2 rounded-xl bg-[#EBF2FA] hover:bg-[#D7E6F5] border border-[#0B2D5C]/25 text-[#0B2D5C] text-xs font-extrabold">
-                            Ajukan Perbaikan Nilai
+                            Periksa &amp; Koreksi Nilai
                         </button>
                     </div>
 
@@ -279,160 +279,13 @@
                 </div>
             </div>
 
-            <!-- Tab 2b: Pengajuan Perbaikan Biodata & Nilai Historis -->
+            <!-- Tab 2b: Lembar Periksa & Koreksi Sekaligus Biodata & Nilai -->
             <div x-show="activeTab === 'revisi'"
                  x-cloak
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 translate-y-1.5"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 class="space-y-4">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <!-- Form Koreksi Biodata -->
-                    <form
-                        action="{{ route('student.revisions.biodata') }}"
-                        method="POST"
-                        enctype="multipart/form-data"
-                        class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs space-y-3 text-xs"
-                        x-data="{
-                            field: 'name',
-                            currentMap: @js($biodataCurrentValues ?? []),
-                            get currentText() { return this.currentMap[this.field] || '(belum diisi)'; }
-                        }"
-                    >
-                        @csrf
-                        <div>
-                            <h2 class="text-base font-extrabold font-space text-[#0B2D5C]">Ajukan perbaikan biodata</h2>
-                            <p class="text-xs text-slate-600 mt-0.5">Perubahan diterapkan setelah disetujui oleh Wali Kelas aktif Anda.</p>
-                        </div>
-
-                        <div>
-                            <label for="rev-bio-field" class="block font-bold text-slate-700 mb-1">Data yang Ingin Diperbaiki</label>
-                            <select id="rev-bio-field" name="target_field" x-model="field" required
-                                    class="cursor-pointer w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#0B2D5C] focus:ring-2 focus:ring-[#0B2D5C]/20">
-                                @foreach(($biodataFields ?? []) as $key => $meta)
-                                    <option value="{{ $key }}">{{ $meta['label'] }}</option>
-                                @endforeach
-                            </select>
-                            <p class="mt-1 text-[11px] text-slate-600">Tercatat saat ini: <strong class="text-[#0B2D5C]" x-text="currentText"></strong></p>
-                        </div>
-
-                        <div>
-                            <label for="rev-bio-val" class="block font-bold text-slate-700 mb-1">Perbaikan yang Diusulkan</label>
-                            <input id="rev-bio-val" type="text" name="proposed_value" required placeholder="Tulis data yang benar (tanggal format YYYY-MM-DD)"
-                                   class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs text-slate-900 focus:border-[#0B2D5C] focus:ring-2 focus:ring-[#0B2D5C]/20">
-                        </div>
-
-                        <div>
-                            <label for="rev-bio-reason" class="block font-bold text-slate-700 mb-1">Alasan Perbaikan</label>
-                            <textarea id="rev-bio-reason" name="reason" rows="2" required placeholder="Contoh: Ejaan nama kurang huruf sesuai Akta Kelahiran / KK"
-                                      class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs text-slate-900 focus:border-[#0B2D5C] focus:ring-2 focus:ring-[#0B2D5C]/20"></textarea>
-                        </div>
-
-                        <div>
-                            <label for="rev-bio-file" class="block font-bold text-slate-700 mb-1">Lampiran Bukti (Opsional, JPG/PNG/PDF maks 2 MB)</label>
-                            <input id="rev-bio-file" type="file" name="attachment" accept=".jpg,.jpeg,.png,.pdf"
-                                   class="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#EBF2FA] file:text-[#0B2D5C] file:font-bold">
-                        </div>
-
-                        <button type="submit" class="cursor-pointer w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#0B2D5C] hover:bg-[#15488A] text-[#FBBF24] text-xs font-extrabold transition-colors">
-                            Kirim Pengajuan Biodata
-                        </button>
-                    </form>
-
-                    <!-- Form Koreksi Nilai Historis -->
-                    <form
-                        action="{{ route('student.revisions.grade') }}"
-                        method="POST"
-                        enctype="multipart/form-data"
-                        class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs space-y-3 text-xs"
-                        x-data="{
-                            gradeId: @js((string) ($editableGrades->first()?->id ?? '')),
-                            gradeScores: @js($editableGrades->mapWithKeys(fn ($g) => [(string) $g->id => $g->numeric_score !== null ? (string) $g->numeric_score : '-'])->all()),
-                            get currentScore() { return this.gradeScores[this.gradeId] ?? '-'; }
-                        }"
-                    >
-                        @csrf
-                        <div>
-                            <h2 class="text-base font-extrabold font-space text-[#0B2D5C]">Ajukan perbaikan nilai (termasuk semester lalu)</h2>
-                            <p class="text-xs text-slate-600 mt-0.5">Meskipun sekarang di kelas atas, Anda tetap dapat mengajukan koreksi nilai Kelas X atau XI.</p>
-                        </div>
-
-                        @if($editableGrades->isNotEmpty())
-                            <div>
-                                <label for="rev-grade-id" class="block font-bold text-slate-700 mb-1">Pilih Nilai Mapel &amp; Semester</label>
-                                <select id="rev-grade-id" name="subject_final_grade_id" x-model="gradeId" required
-                                        class="cursor-pointer w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#0B2D5C] focus:ring-2 focus:ring-[#0B2D5C]/20">
-                                    @foreach($editableGrades as $eg)
-                                        <option value="{{ $eg->id }}">
-                                            {{ $eg->courseClass?->schoolClass?->name ?? '-' }} ({{ $eg->academicYear?->label ?? '-' }}) - {{ $eg->courseClass?->subject?->name ?? '-' }} [Nilai: {{ $eg->numeric_score !== null ? number_format($eg->numeric_score, 2) : '-' }}]
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <p class="mt-1 text-[11px] text-slate-600">Nilai tercatat saat ini: <strong class="text-[#0B2D5C]" x-text="currentScore"></strong></p>
-                            </div>
-
-                            <input type="hidden" name="target_field" value="numeric_score">
-
-                            <div>
-                                <label for="rev-grade-val" class="block font-bold text-slate-700 mb-1">Nilai Akhir yang Benar (0 sampai 100)</label>
-                                <input id="rev-grade-val" type="number" step="0.01" min="0" max="100" name="proposed_value" required placeholder="Contoh: 85"
-                                       class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs text-slate-900 focus:border-[#0B2D5C] focus:ring-2 focus:ring-[#0B2D5C]/20">
-                            </div>
-
-                            <div>
-                                <label for="rev-grade-reason" class="block font-bold text-slate-700 mb-1">Alasan Koreksi Nilai</label>
-                                <textarea id="rev-grade-reason" name="reason" rows="2" required placeholder="Contoh: Nilai rapor cetak tertulis 85 namun di sistem 75"
-                                          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs text-slate-900 focus:border-[#0B2D5C] focus:ring-2 focus:ring-[#0B2D5C]/20"></textarea>
-                            </div>
-
-                            <div>
-                                <label for="rev-grade-file" class="block font-bold text-slate-700 mb-1">Foto Rapor / Bukti Nilai (Opsional, maks 2 MB)</label>
-                                <input id="rev-grade-file" type="file" name="attachment" accept=".jpg,.jpeg,.png,.pdf"
-                                       class="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#EBF2FA] file:text-[#0B2D5C] file:font-bold">
-                            </div>
-
-                            <button type="submit" class="cursor-pointer w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#0B2D5C] hover:bg-[#15488A] text-[#FBBF24] text-xs font-extrabold transition-colors">
-                                Kirim Pengajuan Koreksi Nilai
-                            </button>
-                        @else
-                            <x-empty-state title="Belum ada nilai yang dapat diajukan" description="Nilai akhir yang sudah masuk dari guru mapel atau impor leger akan tampil di pilihan ini." />
-                        @endif
-                    </form>
-                </div>
-
-                <!-- Status Pengajuan Revisi Siswa -->
-                <div class="bg-white rounded-2xl border border-slate-300/80 p-4 sm:p-5 shadow-xs space-y-3">
-                    <h2 class="text-base font-extrabold font-space text-[#0B2D5C]">Riwayat pengajuan perbaikan Anda</h2>
-                    @if(($revisions ?? collect())->isNotEmpty())
-                        <div class="divide-y divide-slate-200 text-xs">
-                            @foreach($revisions as $rev)
-                                <div class="py-3 space-y-1">
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <p class="font-extrabold text-[#0B2D5C]">
-                                            {{ $rev->fieldLabel() }}
-                                            @if($rev->request_type === 'grade' && $rev->subjectFinalGrade?->courseClass?->subject)
-                                                : {{ $rev->subjectFinalGrade->courseClass->subject->name }} ({{ $rev->schoolClass?->name ?? '-' }}, {{ $rev->academicYear?->label ?? '-' }})
-                                            @endif
-                                        </p>
-                                        <x-badge :variant="$rev->status === 'approved' ? 'aktif' : ($rev->status === 'rejected' ? 'alfa' : 'warning')" size="xs">
-                                            {{ $rev->statusLabel() }}
-                                        </x-badge>
-                                    </div>
-                                    <p class="text-slate-700">
-                                        Dari <strong>{{ $rev->old_value ?? '(kosong)' }}</strong> menjadi <strong>{{ $rev->approved_value ?? $rev->proposed_value }}</strong> | {{ $rev->reason }}
-                                    </p>
-                                    @if($rev->reviewer_notes)
-                                        <p class="text-[11px] text-slate-600 bg-[#F3F6FB] rounded-lg px-2.5 py-1.5 border border-slate-200">
-                                            <strong>Catatan Wali Kelas:</strong> {{ $rev->reviewer_notes }}
-                                        </p>
-                                    @endif
-                                </div>
-                            @endforeach
-                        </div>
-                    @else
-                        <x-empty-state title="Belum ada pengajuan revisi" description="Semua pengajuan koreksi biodata maupun nilai akan tampil beserta status persetujuannya di sini." />
-                    @endif
-                </div>
+                 x-transition:enter-end="opacity-100 translate-y-0">
+                @include('student.partials._revision-tab')
             </div>
 
             <!-- Tab 3: Karya & PKL -->

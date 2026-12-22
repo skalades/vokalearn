@@ -28,7 +28,12 @@
                 $isViewingOtherClassArchive = $reportCards->isNotEmpty()
                     && $reportCards->every(fn ($rc) => (int) $rc->class_id !== (int) $schoolClass->id);
             @endphp
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('homeroom.leger.index', array_filter(['class_id' => $schoolClass->id, 'academic_year_id' => $activeYear?->id])) }}"
+                   class="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-[#EBF2FA] text-[#0B2D5C] text-xs font-extrabold transition-colors shadow-xs focus-visible:outline-2 focus-visible:outline-[#FBBF24]">
+                    <svg width="16" height="16" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm0 5h18M9 3v18"/></svg>
+                    <span>Buku Leger (Spreadsheet)</span>
+                </a>
                 @if(! $isViewingOtherClassArchive)
                     <form action="{{ route('homeroom.rapor.generate') }}" method="POST">
                         @csrf

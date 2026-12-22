@@ -24,10 +24,15 @@
             @endif
             <input type="date" name="date" value="{{ $today }}" aria-label="Tanggal Monitoring" onchange="this.form.submit()" class="rounded-xl border border-white/20 bg-white/10 text-white px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#FBBF24]">
         </form>
-        <a href="{{ route('homeroom.rapor.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] text-[#0B2D5C] text-xs font-extrabold transition-colors shadow-xs">
-            <span>Leger, Rapor &amp; P5</span>
-            <span>&rarr;</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('homeroom.leger.index', array_filter(['class_id' => $selectedClass?->id])) }}" class="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-[#EBF2FA] text-[#0B2D5C] text-xs font-extrabold transition-colors shadow-xs focus-visible:outline-2 focus-visible:outline-[#FBBF24]">
+                <svg width="16" height="16" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm0 5h18M9 3v18"/></svg>
+                <span>Buku Leger</span>
+            </a>
+            <a href="{{ route('homeroom.rapor.index', array_filter(['class_id' => $selectedClass?->id])) }}" class="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FBBF24] hover:bg-[#F59E0B] text-[#0B2D5C] text-xs font-extrabold transition-colors shadow-xs focus-visible:outline-2 focus-visible:outline-white">
+                <span>Rapor &amp; P5</span>
+            </a>
+        </div>
     </x-page-header>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

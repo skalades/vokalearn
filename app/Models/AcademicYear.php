@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\BelongsToSchool;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -43,6 +44,20 @@ class AcademicYear extends Model
     public function enrollments(): HasMany
     {
         return $this->hasMany(StudentEnrollment::class);
+    }
+
+    public function scopeChronologicalDesc(Builder $query): Builder
+    {
+        return $query->orderByDesc('academic_years.name')
+            ->orderByRaw("CASE WHEN academic_years.semester = 'genap' THEN 2 ELSE 1 END DESC")
+            ->orderByDesc('academic_years.id');
+    }
+
+    public function scopeChronologicalAsc(Builder $query): Builder
+    {
+        return $query->orderBy('academic_years.name')
+            ->orderByRaw("CASE WHEN academic_years.semester = 'genap' THEN 2 ELSE 1 END ASC")
+            ->orderBy('academic_years.id');
     }
 
     public function getLabelAttribute(): string

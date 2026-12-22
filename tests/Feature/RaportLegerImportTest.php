@@ -11,6 +11,7 @@ use App\Models\Student;
 use App\Models\SubjectFinalGrade;
 use App\Models\User;
 use App\Services\RaportLegerImportService;
+use App\Services\RaportLegerSyncService;
 use App\Services\ReportCardService;
 use App\Services\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -40,10 +41,10 @@ class RaportLegerImportTest extends TestCase
         $importer = app(RaportLegerImportService::class);
         $stats = $importer->importToDatabase($filePath, $school);
 
-        // 40 valid GP 1 students imported; 1 dummy row ('Robi' NISN 0000015045) skipped
+        // 40 valid GP 1 students imported; dummy row ('Robi' NISN 0000015045) already cleaned from synced workbook
         $this->assertSame(40, $stats['students_created']);
-        $this->assertSame(1, $stats['students_skipped']);
-        $this->assertEquals([1, 2, 3, 4], $stats['semesters_imported']);
+        $this->assertSame(0, $stats['students_skipped']);
+        $this->assertEquals([1, 2, 3, 4, 5, 6], $stats['semesters_imported']);
         $this->assertDatabaseMissing('students', ['nisn' => '0000015045']);
 
         // Biodata from DATA SISWA is preserved accurately
@@ -113,7 +114,34 @@ class RaportLegerImportTest extends TestCase
         $this->assertStringContainsString('DATA SISWA', $wbXml);
         $this->assertStringContainsString('LEGER X GP 1 2023-2024 GJL', $wbXml);
         $this->assertStringContainsString('LEGER XI GP 1 2024-2025 GNP', $wbXml);
+        $this->assertStringContainsString('LEGER XII GP 1 2025-2026 GJL', $wbXml);
+        $this->assertStringContainsString('LEGER XII GP 1 2025-2026 GNP', $wbXml);
         $this->assertStringContainsString('LOG PEMBERSIHAN DATA', $wbXml);
+
+        // Semester 5 & Semester 6 (2025/2026 Ganjil & Genap, XII GP 1) report cards, Sejarah & drag-fill scrubbers verified
+        $sem5Year = AcademicYear::where('school_id', $school->id)->where('name', '2025/2026')->where('semester', 'ganjil')->firstOrFail();
+        $sem6Year = AcademicYear::where('school_id', $school->id)->where('name', '2025/2026')->where('semester', 'genap')->firstOrFail();
+        $this->assertSame(33, ReportCard::where('academic_year_id', $sem5Year->id)->count());
+        $this->assertSame(33, ReportCard::where('academic_year_id', $sem6Year->id)->count());
+
+        $afraSem5Sej = SubjectFinalGrade::where('student_id', $afra->id)
+            ->where('academic_year_id', $sem5Year->id)
+            ->whereHas('courseClass.subject', fn ($q) => $q->where('code', 'UMM-SEJ-12'))
+            ->firstOrFail();
+        $this->assertEquals(84.0, (float) $afraSem5Sej->numeric_score);
+        $nicky = Student::where('nisn', '0079992999')->firstOrFail();
+        $nickyPai = SubjectFinalGrade::where('student_id', $nicky->id)
+            ->where('academic_year_id', $sem5Year->id)
+            ->whereHas('courseClass.subject', fn ($q) => $q->where('code', 'UMM-PAI-12'))
+            ->firstOrFail();
+        $nickyPkn = SubjectFinalGrade::where('student_id', $nicky->id)
+            ->where('academic_year_id', $sem5Year->id)
+            ->whereHas('courseClass.subject', fn ($q) => $q->where('code', 'UMM-PKN-12'))
+            ->firstOrFail();
+        $this->assertStringContainsString('Q.S Ibrahim : 9', (string) $nickyPai->competency_description);
+        $this->assertStringNotContainsString('Q.S Ibrahim : 41', (string) $nickyPai->competency_description);
+        $this->assertStringContainsString('Tahun 1945', (string) $nickyPkn->competency_description);
+        $this->assertStringNotContainsString('Tahun 1977', (string) $nickyPkn->competency_description);
 
         // Admin endpoint downloads clean Excel backup
         $admin = User::where('email', 'admin@smkn2garut.vokalearn.id')->firstOrFail();
@@ -136,5 +164,58 @@ class RaportLegerImportTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $pdfBytes);
         $this->assertLessThan(1200000, strlen($pdfBytes));
         $this->assertLessThanOrEqual(3, substr_count($pdfBytes, '/Type /FontDescriptor'));
+    }
+
+    public function test_raport_leger_sync_service_writes_database_updates_back_to_workbook(): void
+    {
+        $school = School::where('npsn', '20209203')->firstOrFail();
+        app(TenantContext::class)->setSchool($school);
+
+        $importer = app(RaportLegerImportService::class);
+        $importer->importToDatabase(base_path('RAPORT FINAL.xlsx'), $school);
+
+        $afra = Student::where('nisn', '0077127165')->firstOrFail();
+        $afra->update(['birth_place' => 'GARUT KOTA']);
+
+        $sem5Year = AcademicYear::where('school_id', $school->id)->where('name', '2025/2026')->where('semester', 'ganjil')->firstOrFail();
+        $afraSej = SubjectFinalGrade::where('student_id', $afra->id)
+            ->where('academic_year_id', $sem5Year->id)
+            ->whereHas('courseClass.subject', fn ($q) => $q->where('code', 'UMM-SEJ-12'))
+            ->firstOrFail();
+        $afraSej->update(['numeric_score' => 93]);
+
+        $tmpWorkbook = storage_path('app/backups/phpunit-sync-roundtrip.xlsx');
+        if (! is_dir(dirname($tmpWorkbook))) {
+            mkdir(dirname($tmpWorkbook), 0775, true);
+        }
+        copy(base_path('RAPORT FINAL.xlsx'), $tmpWorkbook);
+
+        try {
+            $syncStats = app(RaportLegerSyncService::class)->syncDatabaseToWorkbook(
+                school: $school,
+                workbookPath: $tmpWorkbook,
+                cleanBackupPath: null,
+                archiveBeforeSync: false
+            );
+
+            $this->assertSame(40, $syncStats['students_synced']);
+            $this->assertEquals([1, 2, 3, 4, 5, 6], $syncStats['semesters_synced']);
+
+            $reparsed = $importer->parseAndCleanWorkbook($tmpWorkbook);
+            $this->assertSame('GARUT KOTA', $reparsed['students'][0]['birth_place']);
+            $this->assertEquals(93.0, (float) $reparsed['semesters'][5]['records'][0]['grades']['S']['score']);
+            $this->assertArrayHasKey(6, $reparsed['semesters']);
+
+            // Verify R SMT 6 no longer hides PJOK (H15) or Sejarah (H17) in white-font style 584/589
+            $zipCheck = new ZipArchive;
+            $this->assertTrue($zipCheck->open($tmpWorkbook));
+            $rSmt6Xml = (string) $zipCheck->getFromName('xl/worksheets/sheet14.xml');
+            $zipCheck->close();
+            $this->assertStringContainsString('<c r="H15" s="592">', $rSmt6Xml);
+            $this->assertStringContainsString('<c r="H17" s="592">', $rSmt6Xml);
+            $this->assertStringContainsString('IF(VLOOKUP($L$1,', $rSmt6Xml);
+        } finally {
+            @unlink($tmpWorkbook);
+        }
     }
 }

@@ -25,7 +25,7 @@ class PromotionController extends Controller
             : null;
 
         return view('admin.promotions.index', [
-            'academicYears' => AcademicYear::orderByDesc('id')->get(),
+            'academicYears' => AcademicYear::chronologicalDesc()->get(),
             'classes' => $classes,
             'selectedClass' => $selectedClass,
             'alumniCount' => Student::where('status', 'lulus')->count(),

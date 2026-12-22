@@ -60,13 +60,15 @@ class HomeroomSuccessionAndRevisionTest extends TestCase
         $this->assertNotNull($originalHomeroomId);
         $this->assertSame('X GP 1', $afraSem1Rc->schoolClass->name);
 
-        // Herdi is homeroom of XI GP 1 (Afra's current class)
+        // Herdi is homeroom of XI GP 1 and XII GP 1 (Afra's current class in Semester 5)
         $xiGp1 = SchoolClass::where('school_id', $this->school->id)->where('name', 'XI GP 1')->firstOrFail();
+        $xiiGp1 = SchoolClass::where('school_id', $this->school->id)->where('name', 'XII GP 1')->firstOrFail();
         $this->assertSame($this->herdi->teacher->id, $xiGp1->homeroom_teacher_id);
+        $this->assertSame($this->herdi->teacher->id, $xiiGp1->homeroom_teacher_id);
 
         // Herdi opens /wali-kelas/rapor for historical 2023/2024 Ganjil and sees Afra's X GP 1 report card
         $this->actingAs($this->herdi)
-            ->get(route('homeroom.rapor.index', ['class_id' => $xiGp1->id, 'academic_year_id' => $this->sem1Year->id]))
+            ->get(route('homeroom.rapor.index', ['class_id' => $xiiGp1->id, 'academic_year_id' => $this->sem1Year->id]))
             ->assertOk()
             ->assertSee('AFRA YAZID ILMANY')
             ->assertSee('Arsip X GP 1');
@@ -77,6 +79,7 @@ class HomeroomSuccessionAndRevisionTest extends TestCase
             ->assertOk()
             ->assertSee('Semester 1 (X GP 1)')
             ->assertSee('Semester 4 (XI GP 1)')
+            ->assertSee('Semester 5 (XII GP 1)')
             ->assertSee('Anang Safari, M.Pd.');
 
         // Herdi downloads Afra's Grade X PDF (previously 403 Forbidden!)
@@ -113,8 +116,8 @@ class HomeroomSuccessionAndRevisionTest extends TestCase
         $this->assertEquals(88.0, (float) $sem1Grade->fresh()->numeric_score);
         $this->assertTrue(AuditLog::where('action', 'homeroom.grade_corrected')->where('auditable_id', $sem1Grade->id)->exists());
 
-        // Regression guard: pulling grades for XI GP 1 on historical 2023/2024 Ganjil must NEVER overwrite X GP 1 / Fase E
-        $pulled = app(ReportCardService::class)->pullGradesAndGenerateForClass($xiGp1, $this->sem1Year);
+        // Regression guard: pulling grades for XII GP 1 on historical 2023/2024 Ganjil must NEVER overwrite X GP 1 / Fase E
+        $pulled = app(ReportCardService::class)->pullGradesAndGenerateForClass($xiiGp1, $this->sem1Year);
         $this->assertSame(0, $pulled);
         $afraSem1Rc->refresh();
         $this->assertSame('X GP 1', $afraSem1Rc->schoolClass->name);
@@ -138,9 +141,15 @@ class HomeroomSuccessionAndRevisionTest extends TestCase
             'nip' => '199901012025011001',
             'specialization' => 'Umum',
         ]);
-        SchoolClass::where('school_id', $this->school->id)->where('name', 'XII GP 1')->update([
-            'homeroom_teacher_id' => $outsiderTeacher->id,
-        ]);
+        SchoolClass::updateOrCreate(
+            ['school_id' => $this->school->id, 'name' => 'XII GP 2'],
+            [
+                'major_id' => $this->afra->major_id,
+                'grade_level' => 12,
+                'homeroom_teacher_id' => $outsiderTeacher->id,
+                'is_active' => true,
+            ]
+        );
 
         $afraSem1Rc = ReportCard::where('student_id', $this->afra->id)
             ->where('academic_year_id', $this->sem1Year->id)
@@ -284,5 +293,85 @@ class HomeroomSuccessionAndRevisionTest extends TestCase
 
         $this->assertSame('rejected', $rejectRev->fresh()->status);
         $this->assertSame('SMPS IT AL ISHLAH', $this->afra->fresh()->origin_school);
+    }
+
+    public function test_student_can_inspect_and_submit_batch_biodata_and_grade_revisions_and_homeroom_can_approve_batch(): void
+    {
+        $studentUser = $this->afra->user;
+
+        // 1. Portfolio renders inline biodata inputs & semester grade inputs directly without single-field dropdowns
+        $this->actingAs($studentUser)
+            ->get(route('student.portfolio', ['tab' => 'revisi']))
+            ->assertOk()
+            ->assertSee('Periksa & Edit Biodata')
+            ->assertSee('name="biodata[birth_place]"', false)
+            ->assertSee('BOGOR');
+
+        // 2. Batch biodata submission: 18 untouched/empty fields + 2 changed fields -> only 2 pending requests created
+        $fullBiodataPayload = [
+            'name' => $studentUser->name,
+            'gender' => $this->afra->gender,
+            'birth_place' => 'GARUT KOTA', // changed from BOGOR
+            'birth_date' => $this->afra->birth_date?->format('Y-m-d') ?? '',
+            'religion' => $this->afra->religion ?? '',
+            'phone' => '081234567890', // changed
+            'origin_school' => $this->afra->origin_school ?? '',
+            'guardian_name' => '', // empty untouched
+        ];
+
+        $this->actingAs($studentUser)
+            ->post(route('student.revisions.biodata'), [
+                'biodata' => $fullBiodataPayload,
+                'reason' => 'Perbaikan serentak sesuai Kartu Keluarga',
+            ])
+            ->assertRedirect(route('student.portfolio', ['tab' => 'revisi', 'sub' => 'biodata']));
+
+        $pendingBio = StudentRevisionRequest::where('student_id', $this->afra->id)
+            ->where('request_type', 'biodata')
+            ->where('status', 'pending')
+            ->get();
+        $this->assertCount(2, $pendingBio);
+
+        // 3. Batch grade submission across semesters: blank inputs ignored, 2 modified subjects queued
+        $lockedGrades = SubjectFinalGrade::where('student_id', $this->afra->id)
+            ->where('status', 'locked')
+            ->orderBy('id')
+            ->take(3)
+            ->get();
+        $this->assertCount(3, $lockedGrades);
+
+        $this->actingAs($studentUser)
+            ->post(route('student.revisions.grade'), [
+                'grades' => [
+                    $lockedGrades[0]->id => '91',
+                    $lockedGrades[1]->id => '89',
+                    $lockedGrades[2]->id => '', // left blank -> untouched
+                ],
+                'reason' => 'Koreksi serentak sesuai rapor cetak semester lalu',
+            ])
+            ->assertRedirect(route('student.portfolio', ['tab' => 'revisi', 'sub' => 'nilai']));
+
+        $allPending = StudentRevisionRequest::where('student_id', $this->afra->id)
+            ->where('status', 'pending')
+            ->get();
+        $this->assertCount(4, $allPending);
+
+        // 4. Homeroom teacher approves all 4 pending items for Afra in 1 click (with custom approved_value override on 1 grade)
+        $gradeRevFirst = $allPending->firstWhere('subject_final_grade_id', $lockedGrades[0]->id);
+        $this->actingAs($this->herdi)
+            ->post(route('homeroom.revisions.approve-batch'), [
+                'revision_ids' => $allPending->pluck('id')->all(),
+                'approved_values' => [
+                    $gradeRevFirst->id => '90',
+                ],
+                'reviewer_notes' => 'Disetujui serentak sesuai dokumen fisik',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(0, StudentRevisionRequest::where('student_id', $this->afra->id)->where('status', 'pending')->count());
+        $this->assertSame('GARUT KOTA', $this->afra->fresh()->birth_place);
+        $this->assertSame('081234567890', $this->afra->fresh()->phone);
+        $this->assertEquals(90.0, (float) $lockedGrades[0]->fresh()->numeric_score);
+        $this->assertEquals(89.0, (float) $lockedGrades[1]->fresh()->numeric_score);
     }
 }

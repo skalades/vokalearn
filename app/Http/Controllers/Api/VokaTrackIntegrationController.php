@@ -100,14 +100,14 @@ class VokaTrackIntegrationController extends Controller
             ->where('school_id', $student->school_id)
             ->where('student_id', $student->id)
             ->when($activeYearId, fn ($q) => $q->where('academic_year_id', $activeYearId))
-            ->latest('id')
+            ->chronologicalDesc()
             ->first();
 
         if (! $reportCard && $activeYearId) {
             $reportCard = ReportCard::withoutGlobalScopes()
                 ->where('school_id', $student->school_id)
                 ->where('student_id', $student->id)
-                ->latest('id')
+                ->chronologicalDesc()
                 ->first();
         }
 

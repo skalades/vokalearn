@@ -9,6 +9,7 @@ use App\Http\Controllers\AdminSekolah\SchoolSettingsController;
 use App\Http\Controllers\AdminSekolah\UserImportController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Homeroom\DashboardController as HomeroomDashboardController;
+use App\Http\Controllers\Homeroom\LegerController as HomeroomLegerController;
 use App\Http\Controllers\Homeroom\RaporController;
 use App\Http\Controllers\Homeroom\RevisionController as HomeroomRevisionController;
 use App\Http\Controllers\Kajur\DashboardController as KajurDashboardController;
@@ -214,8 +215,17 @@ Route::middleware(['auth', 'role:wali-kelas'])->prefix('wali-kelas')->name('home
     Route::post('/nilai/{finalGrade}/perbaiki', [RaporController::class, 'correctGrade'])->name('grades.correct');
 
     Route::get('/revisi', [HomeroomRevisionController::class, 'index'])->name('revisions.index');
+    Route::post('/revisi/approve-batch', [HomeroomRevisionController::class, 'approveBatch'])->name('revisions.approve-batch');
     Route::post('/revisi/{revision}/approve', [HomeroomRevisionController::class, 'approve'])->name('revisions.approve');
     Route::post('/revisi/{revision}/reject', [HomeroomRevisionController::class, 'reject'])->name('revisions.reject');
+});
+
+// Buku Leger Spreadsheet Multi-Sheet (Wali Kelas & Admin Sekolah)
+Route::middleware(['auth', 'role:wali-kelas,admin-sekolah'])->prefix('wali-kelas')->name('homeroom.')->group(function () {
+    Route::get('/leger', [HomeroomLegerController::class, 'index'])->name('leger.index');
+    Route::post('/leger', [HomeroomLegerController::class, 'update'])->name('leger.update');
+    Route::post('/leger/tambah-mapel', [HomeroomLegerController::class, 'addSubjectColumn'])->name('leger.add-subject');
+    Route::get('/leger/ekspor', [HomeroomLegerController::class, 'exportExcel'])->name('leger.export');
 });
 
 // Modul P5 (Wali Kelas, Koordinator/Fasilitator Guru Mapel, Kajur, Admin Sekolah)

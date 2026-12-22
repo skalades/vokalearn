@@ -79,6 +79,36 @@ class ReportCard extends Model
         });
     }
 
+    public function scopeChronologicalDesc(Builder $query): Builder
+    {
+        return $query->orderByDesc(
+            AcademicYear::withoutGlobalScopes()
+                ->select('name')
+                ->whereColumn('academic_years.id', 'report_cards.academic_year_id')
+                ->limit(1)
+        )->orderByDesc(
+            AcademicYear::withoutGlobalScopes()
+                ->selectRaw("CASE WHEN semester = 'genap' THEN 2 ELSE 1 END")
+                ->whereColumn('academic_years.id', 'report_cards.academic_year_id')
+                ->limit(1)
+        )->orderByDesc('report_cards.id');
+    }
+
+    public function scopeChronologicalAsc(Builder $query): Builder
+    {
+        return $query->orderBy(
+            AcademicYear::withoutGlobalScopes()
+                ->select('name')
+                ->whereColumn('academic_years.id', 'report_cards.academic_year_id')
+                ->limit(1)
+        )->orderBy(
+            AcademicYear::withoutGlobalScopes()
+                ->selectRaw("CASE WHEN semester = 'genap' THEN 2 ELSE 1 END")
+                ->whereColumn('academic_years.id', 'report_cards.academic_year_id')
+                ->limit(1)
+        )->orderBy('report_cards.id');
+    }
+
     public function isReleased(): bool
     {
         return $this->published_at !== null || ($this->academicYear?->isReportReleased() ?? false);

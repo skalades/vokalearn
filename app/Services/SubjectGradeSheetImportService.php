@@ -50,6 +50,7 @@ class SubjectGradeSheetImportService
                 : basename($path);
 
             $sheets = $this->loadWorkbookWithMerges($path);
+            $workbookSubjectSheets = [];
 
             foreach ($sheets as $sheet) {
                 $sheetTitle = trim((string) $sheet['name']);
@@ -68,9 +69,42 @@ class SubjectGradeSheetImportService
                 if ($this->isSubjectGradeSheet($rows)) {
                     $parsedSubj = $this->parseSubjectSheet($rows, $sheetTitle, $origName, $cleaningNotes);
                     if (! empty($parsedSubj['roster'])) {
-                        $subjectSheets[] = $parsedSubj;
+                        $workbookSubjectSheets[] = $parsedSubj;
                     }
                 }
+            }
+
+            // Carry forward subject teacher across sibling sheets in the same single-subject workbook
+            // when the teacher only filled the signature block on one or two class tabs.
+            $scoredSubjectNames = array_values(array_unique(array_filter(array_map(
+                fn (array $s) => $s['is_scored'] ? ($s['subject_name'] ?? null) : null,
+                $workbookSubjectSheets
+            ))));
+            if (count($scoredSubjectNames) === 1) {
+                $fallbackTeacher = null;
+                $fallbackNip = null;
+                foreach ($workbookSubjectSheets as $ws) {
+                    if (! empty($ws['teacher_name'])) {
+                        $fallbackTeacher = $ws['teacher_name'];
+                        $fallbackNip = $ws['teacher_nip'] ?? $fallbackNip;
+                        if ($fallbackNip) {
+                            break;
+                        }
+                    }
+                }
+                if ($fallbackTeacher) {
+                    foreach ($workbookSubjectSheets as &$ws) {
+                        if ($ws['is_scored'] && empty($ws['teacher_name'])) {
+                            $ws['teacher_name'] = $fallbackTeacher;
+                            $ws['teacher_nip'] = $fallbackNip;
+                        }
+                    }
+                    unset($ws);
+                }
+            }
+
+            foreach ($workbookSubjectSheets as $ws) {
+                $subjectSheets[] = $ws;
             }
         }
 
@@ -525,8 +559,8 @@ class SubjectGradeSheetImportService
                 if ($fScore >= 0 && $fScore <= 100) {
                     $score = $fScore;
                     $scoredCount++;
-                    $strength = $this->cleanCompetencyText($cells['G'] ?? null);
-                    $guidance = $this->cleanCompetencyText($cells['H'] ?? null);
+                    $strength = $this->cleanCompetencyText($cells['G'] ?? null, $cleaningNotes, "{$origName} [{$normalizedClass}]");
+                    $guidance = $this->cleanCompetencyText($cells['H'] ?? null, $cleaningNotes, "{$origName} [{$normalizedClass}]");
                     $combined = collect([$strength, $guidance])->filter()->implode(' ') ?: null;
 
                     if ($strength && count($sampleNarratives) < 5) {
@@ -938,6 +972,13 @@ class SubjectGradeSheetImportService
             || str_contains($haystack, 'islam')
             || str_contains($haystack, 'ulama')
             || str_contains($haystack, 'qur')
+            || str_contains($haystack, 'q.s')
+            || str_contains($haystack, 'baqarah')
+            || str_contains($haystack, 'imran')
+            || str_contains($haystack, 'ibrahim')
+            || str_contains($haystack, 'munapik')
+            || str_contains($haystack, 'munafik')
+            || str_contains($haystack, 'syariah')
             || str_contains($haystack, 'akhlak')
         ) {
             return 'Pendidikan Agama dan Budi Pekerti';
@@ -1277,8 +1318,8 @@ class SubjectGradeSheetImportService
                 'pkl_summary' => $existing?->pkl_summary ?? null,
                 'homeroom_notes' => $existing?->homeroom_notes ?? 'Terus tingkatkan kedisiplinan dan kompetensi kejuruan.',
                 'promotion_decision' => $decision,
-                'issued_place' => $issuedPlace ?: ($existing?->issued_place ?? 'Garut'),
-                'issued_date' => $issuedDate ?? $existing?->issued_date?->format('Y-m-d') ?? $academicYear->end_date?->format('Y-m-d'),
+                'issued_place' => $existing?->issued_place ?: ($issuedPlace ?: 'Garut'),
+                'issued_date' => $existing?->issued_date?->format('Y-m-d') ?? $issuedDate ?? $academicYear->end_date?->format('Y-m-d'),
                 'verification_token' => $existing?->verification_token ?? Str::upper(Str::random(16)),
                 'published_at' => $existing?->published_at ?? now(),
                 'pdf_path' => null,
@@ -1520,7 +1561,7 @@ class SubjectGradeSheetImportService
         return $clean;
     }
 
-    protected function cleanCompetencyText(?string $val): ?string
+    protected function cleanCompetencyText(?string $val, ?array &$cleaningNotes = null, string $contextLabel = 'Sheet Mapel'): ?string
     {
         if ($val === null) {
             return null;
@@ -1535,6 +1576,34 @@ class SubjectGradeSheetImportService
 
         $s = str_ireplace('Perlu bantuam ', 'Perlu bantuan ', $s);
         $s = str_ireplace('Menunujukkan ', 'Menunjukkan ', $s);
+
+        $uudFixed = preg_replace(
+            '/\b(Undang-Undang\s+Dasar\s+Negara\s+Republik\s+Indonesia\s+Tahun)\s+(?!1945\b)(?:19[4-9]\d|20\d{2})\b/iu',
+            '$1 1945',
+            $s,
+            -1,
+            $uudCount
+        ) ?? $s;
+        if ($uudCount > 0) {
+            $s = $uudFixed;
+            if ($cleaningNotes !== null) {
+                $cleaningNotes[] = "{$contextLabel}: Anomali drag-fill tahun UUD NRI (1946..1977) dinormalisasi kembali menjadi 'Tahun 1945'.";
+            }
+        }
+
+        $ibrahimFixed = preg_replace(
+            '/(al-Baqarah\s*:\s*155\s*-\s*156\s+dan\s+Q\.?S\.?\s+Ibrahim\s*:\s*)(?!9\b)\d+\b/iu',
+            '${1}9',
+            $s,
+            -1,
+            $ibrahimCount
+        ) ?? $s;
+        if ($ibrahimCount > 0) {
+            $s = $ibrahimFixed;
+            if ($cleaningNotes !== null) {
+                $cleaningNotes[] = "{$contextLabel}: Anomali drag-fill nomor ayat 'Q.S Ibrahim : 10..73' dinormalisasi kembali menjadi 'Q.S Ibrahim : 9'.";
+            }
+        }
 
         return $s;
     }
