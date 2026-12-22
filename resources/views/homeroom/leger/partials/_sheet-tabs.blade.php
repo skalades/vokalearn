@@ -12,14 +12,14 @@
                 @endphp
                 <a href="{{ $tabUrl }}"
                    @if($isActiveSheet) aria-current="page" @endif
-                   class="min-h-[44px] px-3.5 sm:px-4 py-2 rounded-t-xl text-xs font-extrabold inline-flex items-center gap-2 border-t border-x transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FBBF24] {{ $isActiveSheet
+                   class="min-h-[44px] px-2.5 sm:px-3 xl:px-4 py-2 rounded-t-xl text-xs font-extrabold inline-flex items-center gap-1.5 border-t border-x transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FBBF24] {{ $isActiveSheet
                         ? 'bg-white text-[#0B2D5C] border-white shadow-2xs'
                         : 'bg-[#123E7A]/75 text-[#DAE7F7] border-white/15 hover:bg-[#123E7A] hover:text-white' }}">
                     <span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-[11px] font-space tabular-nums {{ $isActiveSheet ? 'bg-[#0B2D5C] text-[#FBBF24]' : 'bg-white/15 text-[#FBBF24]' }}">
                         {{ $tab['roman'] }}
                     </span>
                     <span class="whitespace-nowrap">{{ $tab['label'] }}</span>
-                    <span class="text-[11px] font-semibold whitespace-nowrap {{ $isActiveSheet ? 'text-slate-600' : 'text-[#DAE7F7]/85' }}">
+                    <span class="hidden 2xl:inline text-[11px] font-semibold whitespace-nowrap {{ $isActiveSheet ? 'text-slate-600' : 'text-[#DAE7F7]/85' }}">
                         ({{ $tab['sem_range_label'] }})
                     </span>
                     @if($tab['is_current_grade'])
@@ -38,8 +38,8 @@
 
     {{-- Baris 2: Sub-Tab Semester (Ganjil / Genap) & Info Rombel Periode + Tambah Kolom Mapel --}}
     @if($activeSheet !== 'rekap')
-        <div class="px-3.5 sm:px-5 py-3 bg-[#F3F6FB] border-t border-[#0B2D5C]/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">
+        <div class="px-3.5 sm:px-4 py-2.5 bg-[#F3F6FB] border-t border-[#0B2D5C]/10 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-xs font-extrabold text-[#0B2D5C] mr-1">Semester:</span>
                 @forelse($semesterTabs as $semTab)
                     @php
@@ -52,7 +52,7 @@
                     @endphp
                     <a href="{{ $semUrl }}"
                        @if($isSemSelected) aria-current="true" @endif
-                       class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-2 border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C] {{ $isSemSelected
+                       class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D5C] {{ $isSemSelected
                             ? 'bg-[#0B2D5C] text-[#FBBF24] border-[#0B2D5C] shadow-2xs'
                             : 'bg-white text-[#0B2D5C] border-[#647894] hover:bg-[#EBF2FA]' }}">
                         <span>{{ $semTab['short_label'] }}</span>
@@ -70,7 +70,7 @@
 
             <div class="flex flex-wrap items-center gap-2.5 text-xs">
                 @if($selectedYear)
-                    <div class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <div class="px-3 py-1.5 rounded-xl bg-white border border-[#647894] text-slate-700 flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span>Rombel Periode: <strong class="text-[#0B2D5C]">{{ $targetClass?->name ?? '-' }}</strong></span>
                         <span class="text-slate-400" aria-hidden="true">&bull;</span>
                         <span>Fase: <strong class="text-[#0B2D5C]">{{ (int) $activeSheet === 10 ? 'E' : 'F' }}</strong></span>

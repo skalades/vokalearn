@@ -23,7 +23,7 @@ const registerHomeroomLegerWorkbook = () => {
         showAttendanceCols: false,
         showFullSubjectNames: false,
         wideMode: false,
-        viewMode: 'sheet',
+        viewMode: typeof window !== 'undefined' && window.innerWidth < 768 ? 'cards' : 'sheet',
         auditReason: config.initialReason || 'Penyesuaian buku leger wali kelas',
         pasteNotice: '',
         isSubmitting: false,
@@ -396,10 +396,15 @@ const registerHomeroomLegerWorkbook = () => {
             }
 
             const input = event.target;
-            const atEnd = input instanceof HTMLInputElement && input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
-            const atStart = input instanceof HTMLInputElement && input.selectionStart === 0 && input.selectionEnd === 0;
+            const isInput = input instanceof HTMLInputElement;
+            const allSelected = isInput
+                && input.value.length > 0
+                && input.selectionStart === 0
+                && input.selectionEnd === input.value.length;
+            const atEnd = isInput && input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+            const atStart = isInput && input.selectionStart === 0 && input.selectionEnd === 0;
 
-            if (event.key === 'ArrowRight' && (event.altKey || atEnd)) {
+            if (event.key === 'ArrowRight' && (event.altKey || allSelected || atEnd)) {
                 const nextCol = visCols[cIdx + 1];
                 if (nextCol) {
                     event.preventDefault();
@@ -408,7 +413,7 @@ const registerHomeroomLegerWorkbook = () => {
                 return;
             }
 
-            if (event.key === 'ArrowLeft' && (event.altKey || atStart)) {
+            if (event.key === 'ArrowLeft' && (event.altKey || allSelected || atStart)) {
                 const prevCol = visCols[cIdx - 1];
                 if (prevCol) {
                     event.preventDefault();
@@ -466,24 +471,32 @@ const registerHomeroomLegerWorkbook = () => {
             }
         },
 
-        openDescModal(stuId, ccId, returnSelector = null) {
-            const stu = this.students.find((s) => s.student_id === stuId);
-            const col = this.columns.find((c) => c.course_class_id === ccId);
+        openDescModal(stuId = null, ccId = null, returnSelector = null) {
+            const resolvedStuId = stuId ?? this.activeCell.stuId ?? this.visibleStudents[0]?.student_id ?? this.students[0]?.student_id;
+            const resolvedCcId = ccId ?? this.activeCell.ccId ?? this.visibleColumns[0]?.course_class_id ?? this.columns[0]?.course_class_id;
+
+            const stu = this.students.find((s) => Number(s.student_id) === Number(resolvedStuId));
+            const col = this.columns.find((c) => Number(c.course_class_id) === Number(resolvedCcId));
             if (!stu || !col) return;
+
+            const finalStuId = stu.student_id;
+            const finalCcId = col.course_class_id;
 
             this.descModal = {
                 open: true,
-                stuId,
-                ccId,
+                stuId: finalStuId,
+                ccId: finalCcId,
                 coord: `${col.excel_col}${stu.excel_row}`,
                 studentName: stu.name,
                 subjectName: col.name,
-                strength: this.descs[stuId]?.[ccId]?.strength ?? '',
-                guidance: this.descs[stuId]?.[ccId]?.guidance ?? '',
-                returnSelector,
+                strength: this.descs[finalStuId]?.[finalCcId]?.strength ?? '',
+                guidance: this.descs[finalStuId]?.[finalCcId]?.guidance ?? '',
+                returnSelector: returnSelector || `input[data-leger-cell="${finalStuId}-${finalCcId}"]`,
             };
 
             this.$nextTick(() => {
+                const dialogEl = document.getElementById('leger-desc-dialog');
+                if (dialogEl) dialogEl.classList.remove('hidden');
                 const textarea = document.getElementById('leger-desc-strength');
                 if (textarea) textarea.focus();
             });

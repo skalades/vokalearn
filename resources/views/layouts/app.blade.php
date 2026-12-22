@@ -257,7 +257,7 @@
                 </div>
             </header>
 
-            <main id="main-content" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+            <main id="main-content" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
                 <x-flash-alerts />
 
                 {{ $slot }}

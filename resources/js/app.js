@@ -4,10 +4,12 @@ import './auth-login';
 import './homeroom-leger';
 import './grade-trend-chart';
 
-// Accessible global Escape handler for dialog modals & double-submit protection for standard POST forms
+// Accessible global Escape handler for vanilla dialog modals & double-submit protection for standard POST forms
 document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    const openDialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]:not(.hidden)');
+    const openDialogs = document.querySelectorAll(
+        '[role="dialog"][aria-modal="true"]:not(.hidden):not([x-show]):not([data-alpine-dialog])'
+    );
     if (openDialogs.length > 0) {
         const topDialog = openDialogs[openDialogs.length - 1];
         topDialog.classList.add('hidden');

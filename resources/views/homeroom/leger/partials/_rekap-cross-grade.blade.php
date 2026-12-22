@@ -34,14 +34,14 @@
         </x-card>
     @else
         <div class="bg-white rounded-2xl border border-[#0B2D5C]/20 shadow-xs overflow-hidden">
-            <div class="overflow-x-auto max-w-full custom-scrollbar">
+            <div class="overflow-auto max-h-[75dvh] max-w-full custom-scrollbar">
                 <table class="min-w-full border-collapse text-xs">
-                    <thead>
+                    <thead class="sticky top-0 z-30">
                         <tr class="bg-[#0B2D5C] text-white">
-                            <th rowspan="2" scope="col" class="w-11 px-2.5 py-2.5 text-center font-space font-bold border-r border-white/15 sm:sticky sm:left-0 sm:z-20 bg-[#0B2D5C]">
+                            <th rowspan="2" scope="col" class="w-11 min-w-[44px] max-w-[44px] px-2 py-2.5 text-center font-space font-bold border-r border-white/15 sm:sticky sm:left-0 sm:z-40 bg-[#0B2D5C]">
                                 No
                             </th>
-                            <th rowspan="2" scope="col" class="min-w-[210px] px-3 py-2.5 text-left font-bold border-r border-white/20 sm:sticky sm:left-11 sm:z-20 bg-[#0B2D5C]">
+                            <th rowspan="2" scope="col" class="min-w-[180px] sm:min-w-[215px] px-3 py-2.5 text-left font-bold border-r border-white/20 sm:sticky sm:left-11 sm:z-40 bg-[#0B2D5C] sm:shadow-[2px_0_0_0_rgba(11,45,92,0.3)]">
                                 Peserta Didik (NIS / NISN)
                             </th>
                             @foreach($groupedPeriods as $gl => $cols)
@@ -83,10 +83,10 @@
                             @php $searchHaystack = mb_strtolower($r['name'].' '.$r['nis'].' '.$r['nisn']); @endphp
                             <tr x-show="searchRekap.trim() === '' || @js($searchHaystack).includes(searchRekap.trim().toLowerCase())"
                                 class="hover:bg-[#F3F6FB]/75 transition-colors">
-                                <td class="px-2 py-2 text-center font-space font-bold text-slate-600 tabular-nums border-r border-slate-200 sm:sticky sm:left-0 sm:z-10 bg-[#F3F6FB]">
+                                <td class="w-11 min-w-[44px] max-w-[44px] px-2 py-2 text-center font-space font-bold text-slate-700 tabular-nums border-r border-slate-200 sm:sticky sm:left-0 sm:z-10 bg-[#F3F6FB]">
                                     {{ $r['row_number'] }}
                                 </td>
-                                <td class="px-3 py-2 border-r border-slate-300 sm:sticky sm:left-11 sm:z-10 bg-white">
+                                <td class="px-3 py-2 border-r border-slate-300 sm:sticky sm:left-11 sm:z-10 bg-white sm:shadow-[2px_0_0_0_rgba(100,120,148,0.28)]">
                                     <a href="{{ $r['history_url'] }}" class="font-bold text-[#0B2D5C] hover:underline block truncate max-w-[200px]">
                                         {{ $r['name'] }}
                                     </a>
@@ -113,7 +113,7 @@
                                             {{ $r['delta'] > 0 ? '+' : '' }}{{ number_format((float) $r['delta'], 2) }}
                                         </span>
                                     @else
-                                        <span class="text-slate-400">-</span>
+                                        <span class="text-slate-600">-</span>
                                     @endif
                                 </td>
                                 <td class="px-2 py-2 text-center font-space font-extrabold text-[#0B2D5C] tabular-nums bg-[#F3F6FB]/70">

@@ -4,14 +4,14 @@
         <div class="flex flex-wrap items-center gap-2 min-w-0">
             <span class="inline-flex items-center justify-center min-w-[46px] px-2.5 py-1 rounded-lg bg-[#0B2D5C] text-[#FBBF24] font-space font-extrabold text-xs tabular-nums shrink-0"
                   x-text="activeCell.coord || 'D4'">D4</span>
-            <span class="px-2 py-0.5 rounded-md bg-white border border-slate-300 font-space font-bold text-slate-700 text-[11px] shrink-0" aria-hidden="true">fx</span>
+            <span class="px-2 py-0.5 rounded-md bg-white border border-[#647894] font-space font-bold text-slate-700 text-[11px] shrink-0" aria-hidden="true">fx</span>
             <div class="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-700">
                 <strong class="text-[#0B2D5C] truncate max-w-[220px] sm:max-w-xs" x-text="activeCell.studentName || 'Pilih sel nilai pada tabel'"></strong>
                 <template x-if="activeCell.subjectName">
                     <span class="inline-flex flex-wrap items-center gap-x-1.5 text-slate-700">
-                        <span class="text-slate-400" aria-hidden="true">&bull;</span>
+                        <span class="text-slate-600" aria-hidden="true">&bull;</span>
                         <span class="font-semibold text-[#0B2D5C]" x-text="activeCell.subjectName"></span>
-                        <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-semibold text-slate-700">
+                        <span class="px-1.5 py-0.5 rounded bg-white border border-[#647894] text-[11px] font-semibold text-slate-700">
                             KKTP <span class="tabular-nums font-bold" x-text="activeCell.kktp"></span>
                         </span>
                         <span x-show="activeCell.stuId && activeCell.ccId && isScoreEmpty(activeCell.stuId, activeCell.ccId)" x-cloak
@@ -31,16 +31,15 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <template x-if="activeCell.stuId && activeCell.ccId">
-                <button type="button"
-                        @click="openDescModal(activeCell.stuId, activeCell.ccId, `input[data-leger-cell='${activeCell.stuId}-${activeCell.ccId}']`)"
-                        class="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-[#EBF2FA] border border-[#647894] text-[#0B2D5C] font-bold inline-flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
-                    <svg width="14" height="14" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                    <span>Edit Capaian Mapel</span>
-                </button>
-            </template>
-            <span class="hidden xl:inline-block text-[11px] text-slate-600">
-                Pintasan: <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-mono text-[10px]">Enter</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-mono text-[10px]">&uarr;&darr;</kbd> pindah baris, <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-mono text-[10px]">Ctrl+V</kbd> tempel kolom Excel
+            <button type="button"
+                    x-show="students.length > 0 && columns.length > 0"
+                    @click="openDescModal(activeCell.stuId, activeCell.ccId)"
+                    class="cursor-pointer min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-[#EBF2FA] border border-[#647894] text-[#0B2D5C] font-bold inline-flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                <svg width="14" height="14" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                <span>Edit Capaian Mapel</span>
+            </button>
+            <span class="hidden xl:inline-block text-[11px] text-slate-700">
+                Pintasan: <kbd class="px-1.5 py-0.5 rounded bg-white border border-[#647894] font-mono text-[10px]">Enter</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-white border border-[#647894] font-mono text-[10px]">&larr;&uarr;&darr;&rarr;</kbd> pindah sel, <kbd class="px-1.5 py-0.5 rounded bg-white border border-[#647894] font-mono text-[10px]">Ctrl+V</kbd> tempel kolom Excel
             </span>
         </div>
     </div>
@@ -78,10 +77,10 @@
                 <label for="leger-cat-filter" class="sr-only">Filter kelompok mata pelajaran</label>
                 <select id="leger-cat-filter"
                         x-model="categoryFilter"
-                        class="w-full sm:w-auto min-h-[44px] rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs font-bold text-[#0B2D5C] focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                        class="cursor-pointer w-full sm:w-auto min-h-[44px] rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs font-bold text-[#0B2D5C] focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
                     <option value="all">Semua Kelompok Mapel ({{ count($columns) }})</option>
-                    <option value="umum">Kelompok Umum</option>
-                    <option value="kejuruan">Kelompok Kejuruan</option>
+                    <option value="umum">Kelompok A &middot; Mapel Umum</option>
+                    <option value="kejuruan">Kelompok B &middot; Kejuruan &amp; Pendukung</option>
                 </select>
             </div>
         </div>
@@ -110,14 +109,14 @@
                 <button type="button"
                         @click="viewMode = 'sheet'"
                         :aria-pressed="(viewMode === 'sheet').toString()"
-                        class="min-h-[42px] px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]"
+                        class="cursor-pointer min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]"
                         :class="viewMode === 'sheet' ? 'bg-[#0B2D5C] text-[#FBBF24]' : 'text-[#0B2D5C] hover:bg-[#EBF2FA]'">
                     Tabel Leger
                 </button>
                 <button type="button"
                         @click="viewMode = 'cards'"
                         :aria-pressed="(viewMode === 'cards').toString()"
-                        class="min-h-[42px] px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]"
+                        class="cursor-pointer min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]"
                         :class="viewMode === 'cards' ? 'bg-[#0B2D5C] text-[#FBBF24]' : 'text-[#0B2D5C] hover:bg-[#EBF2FA]'">
                     Kartu Siswa
                 </button>
@@ -129,6 +128,6 @@
     <div x-show="pasteNotice !== ''" x-cloak role="status" aria-live="polite"
          class="px-4 py-2.5 bg-emerald-50 border-t border-emerald-700/40 text-xs font-bold text-emerald-900 flex items-center justify-between gap-2">
         <span x-text="pasteNotice"></span>
-        <button type="button" @click="pasteNotice = ''" class="min-h-[36px] px-2.5 py-1 rounded-lg text-emerald-900 hover:bg-emerald-100 font-extrabold">Tutup</button>
+        <button type="button" @click="pasteNotice = ''" class="cursor-pointer min-h-[44px] px-3 py-1.5 rounded-lg text-emerald-900 hover:bg-emerald-100 font-extrabold">Tutup</button>
     </div>
 </div>

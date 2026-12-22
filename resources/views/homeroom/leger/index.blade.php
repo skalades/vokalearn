@@ -187,12 +187,15 @@
             </x-card>
         @else
             <div x-data="homeroomLegerWorkbook(@js($workbookConfigJs))"
-                 @keydown.escape.window="if (descModal.open) closeDescModal()">
+                 @keydown.escape.window="if (descModal.open) closeDescModal()"
+                 class="min-w-0">
                 @include('homeroom.leger.partials._formula-toolbar')
                 @include('homeroom.leger.partials._spreadsheet-table')
 
                 {{-- Modal Edit Deskripsi Capaian Kompetensi per Sel --}}
-                <div x-show="descModal.open"
+                <div id="leger-desc-dialog"
+                     data-alpine-dialog="true"
+                     x-show="descModal.open"
                      x-cloak
                      role="dialog"
                      aria-modal="true"
