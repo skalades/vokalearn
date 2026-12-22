@@ -65,6 +65,9 @@ class HomeroomLegerWorkbookTest extends TestCase
             ->assertSee('Kelas XII')
             ->assertSee('Kelas XIII')
             ->assertSee('Rekap Lintas Tingkat')
+            ->assertSee('Nilai mapel kosong')
+            ->assertSee('Jumlah Nilai Mapel Kosong')
+            ->assertSee('Perlu Tindak Lanjut')
             ->assertSee('AFRA YAZID ILMANY');
 
         // Switching to Sheet Kelas X (sheet=10) loads historical X GP 1 subjects & scores for the cohort

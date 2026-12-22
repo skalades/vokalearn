@@ -151,12 +151,22 @@ const registerHomeroomLegerWorkbook = () => {
             return num !== null && num >= 0 && num <= 100 && num < Number(kktp || 75);
         },
 
+        isScoreEmpty(stuId, ccId) {
+            const raw = this.scores[stuId]?.[ccId];
+            return raw === null || raw === undefined || String(raw).trim() === '';
+        },
+
         rowStats(stuId) {
             let sum = 0;
             let count = 0;
             let belowKktp = 0;
+            let emptyCount = 0;
 
             for (const col of this.columns) {
+                if (this.isScoreEmpty(stuId, col.course_class_id)) {
+                    emptyCount++;
+                    continue;
+                }
                 const v = this.numericVal(stuId, col.course_class_id);
                 if (v !== null && v >= 0 && v <= 100) {
                     sum += v;
@@ -175,7 +185,8 @@ const registerHomeroomLegerWorkbook = () => {
                 avg,
                 scoredCount: count,
                 belowKktpCount: belowKktp,
-                isIncomplete: this.columns.length > 0 && count < this.columns.length,
+                emptyCount,
+                isIncomplete: emptyCount > 0,
             };
         },
 
@@ -216,10 +227,15 @@ const registerHomeroomLegerWorkbook = () => {
             let sum = 0;
             let count = 0;
             let below = 0;
+            let empty = 0;
             let min = null;
             let max = null;
 
             for (const stu of this.students) {
+                if (this.isScoreEmpty(stu.student_id, ccId)) {
+                    empty++;
+                    continue;
+                }
                 const v = this.numericVal(stu.student_id, ccId);
                 if (v !== null && v >= 0 && v <= 100) {
                     sum += v;
@@ -234,9 +250,22 @@ const registerHomeroomLegerWorkbook = () => {
                 avg: count > 0 ? Math.round((sum / count) * 100) / 100 : null,
                 count,
                 below,
+                empty,
                 min,
                 max,
             };
+        },
+
+        get sheetTotalEmptyCells() {
+            let total = 0;
+            for (const stu of this.students) {
+                for (const col of this.visibleColumns) {
+                    if (this.isScoreEmpty(stu.student_id, col.course_class_id)) {
+                        total++;
+                    }
+                }
+            }
+            return total;
         },
 
         get classOverallAvg() {
@@ -259,6 +288,10 @@ const registerHomeroomLegerWorkbook = () => {
                 if (!hay.includes(q)) return false;
             }
 
+            if (this.rowFilter === 'attention') {
+                const st = this.rowStats(stu.student_id);
+                return st.belowKktpCount > 0 || st.isIncomplete;
+            }
             if (this.rowFilter === 'remedial') {
                 return this.rowStats(stu.student_id).belowKktpCount > 0;
             }

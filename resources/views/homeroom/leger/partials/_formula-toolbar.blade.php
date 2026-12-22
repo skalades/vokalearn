@@ -14,6 +14,14 @@
                         <span class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-semibold text-slate-700">
                             KKTP <span class="tabular-nums font-bold" x-text="activeCell.kktp"></span>
                         </span>
+                        <span x-show="activeCell.stuId && activeCell.ccId && isScoreEmpty(activeCell.stuId, activeCell.ccId)" x-cloak
+                              class="px-1.5 py-0.5 rounded bg-sky-50 border border-dashed border-sky-700 text-[11px] font-extrabold text-sky-900">
+                            ? Nilai Kosong
+                        </span>
+                        <span x-show="activeCell.stuId && activeCell.ccId && isBelowKktp(activeCell.stuId, activeCell.ccId, activeCell.kktp)" x-cloak
+                              class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-600 text-[11px] font-extrabold text-rose-900">
+                            ! Di Bawah KKTP
+                        </span>
                         <span class="text-[11px] text-slate-600" x-show="activeCell.teacherName && activeCell.teacherName !== '-'">
                             (Guru: <span x-text="activeCell.teacherName"></span>)
                         </span>
@@ -56,10 +64,11 @@
                 <label for="leger-row-filter" class="sr-only">Filter baris siswa</label>
                 <select id="leger-row-filter"
                         x-model="rowFilter"
-                        class="w-full sm:w-auto min-h-[44px] rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs font-bold text-[#0B2D5C] focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                        class="cursor-pointer w-full sm:w-auto min-h-[44px] rounded-xl border border-[#647894] bg-white px-3 py-2 text-xs font-bold text-[#0B2D5C] focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
                     <option value="all">Semua Siswa ({{ count($rows) }})</option>
-                    <option value="remedial">Di Bawah KKTP</option>
-                    <option value="incomplete">Nilai Belum Lengkap</option>
+                    <option value="attention">Perlu Tindak Lanjut (&lt; KKTP / Kosong)</option>
+                    <option value="remedial">Di Bawah KKTP (!)</option>
+                    <option value="incomplete">Ada Nilai Mapel Kosong (?)</option>
                     <option value="dirty">Baris Diubah (Belum Disimpan)</option>
                 </select>
             </div>

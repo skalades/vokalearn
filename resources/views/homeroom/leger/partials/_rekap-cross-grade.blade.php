@@ -94,12 +94,13 @@
                                 </td>
                                 @foreach($periodColumns as $pCol)
                                     @php $semCell = $r['semesters'][$pCol['key']] ?? ['avg' => null, 'subject_count' => 0]; @endphp
-                                    <td class="px-2.5 py-2 text-right font-space tabular-nums border-r border-slate-200">
+                                    <td class="px-2.5 py-2 text-right font-space tabular-nums border-r border-slate-200 {{ $semCell['avg'] === null ? 'bg-sky-50/55' : '' }}">
                                         @if($semCell['avg'] !== null)
                                             <span class="font-bold text-slate-900">{{ number_format((float) $semCell['avg'], 2) }}</span>
-                                            <span class="block text-[10px] font-sans text-slate-500">{{ $semCell['subject_count'] }} mapel</span>
+                                            <span class="block text-[10px] font-sans text-slate-600">{{ $semCell['subject_count'] }} mapel</span>
                                         @else
-                                            <span class="text-slate-400">-</span>
+                                            <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-sky-50 border border-dashed border-sky-700 text-sky-900 text-[10px] font-sans font-bold"
+                                                  title="Nilai semester ini belum terisi">? Kosong</span>
                                         @endif
                                     </td>
                                 @endforeach

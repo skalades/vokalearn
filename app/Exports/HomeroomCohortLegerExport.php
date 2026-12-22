@@ -56,6 +56,7 @@ class HomeroomCohortLegerExport implements WithMultipleSheets
                     'RATA-RATA',
                     'PERINGKAT',
                     'DI BAWAH KKTP',
+                    'NILAI KOSONG',
                     'SAKIT',
                     'IZIN',
                     'TANPA KETERANGAN',
@@ -74,15 +75,22 @@ class HomeroomCohortLegerExport implements WithMultipleSheets
                         $semTab['year_name'],
                     ];
 
+                    $emptyCount = 0;
                     foreach ($semBundle['columns'] as $col) {
                         $cell = $row['cells'][$col['course_class_id']] ?? null;
-                        $line[] = $cell && $cell['score'] !== null ? $cell['score'] : null;
+                        if ($cell && $cell['score'] !== null) {
+                            $line[] = $cell['score'];
+                        } else {
+                            $line[] = null;
+                            $emptyCount++;
+                        }
                     }
 
                     $line[] = $row['sum'];
                     $line[] = $row['avg'];
                     $line[] = $row['rank'];
                     $line[] = $row['below_kktp_count'];
+                    $line[] = $emptyCount;
                     $line[] = $row['sick_days'];
                     $line[] = $row['permission_days'];
                     $line[] = $row['absent_days'];

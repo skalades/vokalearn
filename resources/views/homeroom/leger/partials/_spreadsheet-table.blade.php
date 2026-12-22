@@ -21,7 +21,7 @@
         @endforeach
     @endforeach
 
-    {{-- Legenda Status Sel (Bukan warna semata, dilengkapi simbol & teks kontras tinggi) --}}
+    {{-- Legenda Status Sel (Bukan warna semata, dilengkapi simbol, pola garis, & teks kontras tinggi) --}}
     <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-700">
         <div class="flex flex-wrap items-center gap-3">
             <span class="inline-flex items-center gap-1.5">
@@ -33,12 +33,21 @@
                 <span><strong>!</strong> Di bawah KKTP</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded bg-sky-50 border border-dashed border-sky-700 inline-block" aria-hidden="true"></span>
+                <span><strong>?</strong> Nilai mapel kosong</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
                 <span class="px-1.5 py-0.5 rounded bg-[#EBF2FA] text-[#0B2D5C] border border-[#0B2D5C]/30 text-[10px] font-bold">K</span>
                 <span>Deskripsi capaian telah diisi</span>
             </span>
         </div>
-        <div class="font-semibold text-[#0B2D5C]">
-            Rata-rata Kelas: <strong class="font-space tabular-nums" x-text="formatNumber(classOverallAvg)"></strong>
+        <div class="flex flex-wrap items-center gap-3 font-semibold text-[#0B2D5C]">
+            <span x-show="sheetTotalEmptyCells > 0" x-cloak class="px-2 py-0.5 rounded-md bg-sky-50 border border-dashed border-sky-700 text-sky-900 text-[11px] font-bold tabular-nums">
+                <span x-text="sheetTotalEmptyCells"></span> sel nilai kosong
+            </span>
+            <span>
+                Rata-rata Kelas: <strong class="font-space tabular-nums" x-text="formatNumber(classOverallAvg)"></strong>
+            </span>
         </div>
     </div>
 
@@ -148,11 +157,18 @@
                                             {{ $row['nis'] }} &bull; {{ $row['nisn'] }}
                                         </p>
                                     </div>
-                                    <span x-show="isRowDirty({{ $stuId }})" x-cloak
-                                          class="px-1.5 py-0.5 rounded bg-[#FEF9E7] border border-amber-700 text-amber-950 text-[10px] font-extrabold shrink-0"
-                                          title="Baris ini memiliki perubahan yang belum disimpan">
-                                        *
-                                    </span>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <span x-show="rowStats({{ $stuId }}).emptyCount > 0" x-cloak
+                                              class="px-1.5 py-0.5 rounded bg-sky-50 border border-dashed border-sky-700 text-sky-900 text-[10px] font-extrabold tabular-nums"
+                                              :title="rowStats({{ $stuId }}).emptyCount + ' nilai mapel masih kosong'">
+                                            ?<span x-text="rowStats({{ $stuId }}).emptyCount"></span>
+                                        </span>
+                                        <span x-show="isRowDirty({{ $stuId }})" x-cloak
+                                              class="px-1.5 py-0.5 rounded bg-[#FEF9E7] border border-amber-700 text-amber-950 text-[10px] font-extrabold"
+                                              title="Baris ini memiliki perubahan yang belum disimpan">
+                                            *
+                                        </span>
+                                    </div>
                                 </div>
                             </td>
 
@@ -176,21 +192,22 @@
                                                inputmode="decimal"
                                                data-leger-cell="{{ $stuId }}-{{ $ccId }}"
                                                aria-label="Nilai {{ $col['name'] }} untuk {{ $row['name'] }}"
-                                               placeholder="-"
+                                               placeholder="Kosong"
                                                x-model="scores[{{ $stuId }}][{{ $ccId }}]"
                                                :name="isScoreDirty({{ $stuId }}, {{ $ccId }}) ? 'grades[{{ $stuId }}][{{ $ccId }}]' : null"
                                                @focus="selectActiveCell(@js($stuObjJs), @js($colObjJs))"
                                                @keydown="handleCellKeydown($event, @js($stuObjJs), @js($colObjJs))"
                                                @paste="handleCellPaste($event, @js($stuObjJs), @js($colObjJs))"
-                                               class="w-full min-h-[38px] px-2 py-1 rounded-lg border text-right font-space font-bold text-xs tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#0B2D5C]"
+                                               class="w-full min-h-[38px] pl-3.5 pr-2 py-1 rounded-lg border text-right font-space font-bold text-xs tabular-nums transition-colors placeholder:text-[10px] placeholder:font-sans focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#0B2D5C]"
                                                :class="{
-                                                   'bg-rose-100 border-rose-700 text-rose-950': isScoreDirty({{ $stuId }}, {{ $ccId }}) && isScoreInvalid({{ $stuId }}, {{ $ccId }}),
-                                                   'bg-[#FEF9E7] border-amber-700 text-amber-950': (isScoreDirty({{ $stuId }}, {{ $ccId }}) || isDescDirty({{ $stuId }}, {{ $ccId }})) && !isScoreInvalid({{ $stuId }}, {{ $ccId }}),
+                                                   'bg-rose-100 border-rose-700 text-rose-950 placeholder:text-rose-900': isScoreDirty({{ $stuId }}, {{ $ccId }}) && isScoreInvalid({{ $stuId }}, {{ $ccId }}),
+                                                   'bg-[#FEF9E7] border-amber-700 text-amber-950 placeholder:text-amber-900': (isScoreDirty({{ $stuId }}, {{ $ccId }}) || isDescDirty({{ $stuId }}, {{ $ccId }})) && !isScoreInvalid({{ $stuId }}, {{ $ccId }}),
                                                    'bg-rose-50 border-rose-600 text-rose-900': !isScoreDirty({{ $stuId }}, {{ $ccId }}) && !isDescDirty({{ $stuId }}, {{ $ccId }}) && isBelowKktp({{ $stuId }}, {{ $ccId }}, {{ $col['kktp'] }}),
-                                                   'bg-white border-slate-300 text-slate-900 hover:border-[#647894]': !isScoreDirty({{ $stuId }}, {{ $ccId }}) && !isDescDirty({{ $stuId }}, {{ $ccId }}) && !isBelowKktp({{ $stuId }}, {{ $ccId }}, {{ $col['kktp'] }})
+                                                   'bg-sky-50 border-dashed border-sky-700 text-sky-900 placeholder:text-sky-800 placeholder:font-bold hover:border-[#0B2D5C]': !isScoreDirty({{ $stuId }}, {{ $ccId }}) && !isDescDirty({{ $stuId }}, {{ $ccId }}) && isScoreEmpty({{ $stuId }}, {{ $ccId }}),
+                                                   'bg-white border-slate-300 text-slate-900 hover:border-[#647894]': !isScoreDirty({{ $stuId }}, {{ $ccId }}) && !isDescDirty({{ $stuId }}, {{ $ccId }}) && !isBelowKktp({{ $stuId }}, {{ $ccId }}, {{ $col['kktp'] }}) && !isScoreEmpty({{ $stuId }}, {{ $ccId }})
                                                }">
 
-                                        {{-- Penanda Non-Warna: ! untuk < KKTP, * untuk diubah --}}
+                                        {{-- Penanda Non-Warna: ! untuk < KKTP, ? untuk nilai kosong, * untuk diubah --}}
                                         <span x-show="isScoreDirty({{ $stuId }}, {{ $ccId }}) || isDescDirty({{ $stuId }}, {{ $ccId }})" x-cloak
                                               aria-hidden="true"
                                               class="pointer-events-none absolute top-0.5 left-1 text-[10px] font-extrabold text-amber-900 leading-none">*</span>
@@ -198,6 +215,10 @@
                                               aria-hidden="true"
                                               title="Di bawah KKTP {{ (int) $col['kktp'] }}"
                                               class="pointer-events-none absolute top-0.5 left-1 text-[10px] font-extrabold text-rose-800 leading-none">!</span>
+                                        <span x-show="!isScoreDirty({{ $stuId }}, {{ $ccId }}) && !isDescDirty({{ $stuId }}, {{ $ccId }}) && isScoreEmpty({{ $stuId }}, {{ $ccId }})" x-cloak
+                                              aria-hidden="true"
+                                              title="Nilai {{ $col['name'] }} belum diisi"
+                                              class="pointer-events-none absolute top-0.5 left-1 text-[10px] font-extrabold text-sky-800 leading-none">?</span>
                                         <span x-show="(descs[{{ $stuId }}]?.[{{ $ccId }}]?.strength || descs[{{ $stuId }}]?.[{{ $ccId }}]?.guidance)" x-cloak
                                               aria-hidden="true"
                                               class="pointer-events-none absolute bottom-0.5 left-1 text-[9px] font-bold text-[#0B2D5C]/70 leading-none">K</span>
@@ -295,11 +316,27 @@
                         @foreach($columns as $col)
                             <td x-show="categoryFilter === 'all' || categoryFilter === '{{ $col['category'] }}'"
                                 class="px-2 py-2 text-right font-space tabular-nums border-r border-slate-300"
-                                :class="colStats({{ $col['course_class_id'] }}, {{ $col['kktp'] }}).below > 0 ? 'text-rose-800 font-extrabold' : 'text-emerald-800'"
+                                :class="colStats({{ $col['course_class_id'] }}, {{ $col['kktp'] }}).below > 0 ? 'text-rose-800 bg-rose-50/70 font-extrabold' : 'text-emerald-800'"
                                 x-text="colStats({{ $col['course_class_id'] }}, {{ $col['kktp'] }}).below">
                             </td>
                         @endforeach
                         <td colspan="3" class="px-2.5 py-2 border-r border-slate-300"></td>
+                        <td x-show="showAttendanceCols" x-cloak colspan="4"></td>
+                    </tr>
+                    <tr class="border-t border-slate-200 text-[11px] text-slate-700">
+                        <td colspan="2" class="px-3 py-2 text-left border-r border-slate-300 sm:sticky sm:left-0 sm:z-10 bg-[#F3F6FB]">
+                            Jumlah Nilai Mapel Kosong
+                        </td>
+                        @foreach($columns as $col)
+                            <td x-show="categoryFilter === 'all' || categoryFilter === '{{ $col['category'] }}'"
+                                class="px-2 py-2 text-right font-space tabular-nums border-r border-slate-300"
+                                :class="colStats({{ $col['course_class_id'] }}, {{ $col['kktp'] }}).empty > 0 ? 'text-sky-900 bg-sky-50/80 font-extrabold' : 'text-emerald-800'"
+                                x-text="colStats({{ $col['course_class_id'] }}, {{ $col['kktp'] }}).empty">
+                            </td>
+                        @endforeach
+                        <td colspan="3" class="px-2.5 py-2 text-right font-space tabular-nums border-r border-slate-300"
+                            :class="sheetTotalEmptyCells > 0 ? 'text-sky-900 font-extrabold' : 'text-emerald-800'"
+                            x-text="sheetTotalEmptyCells > 0 ? (sheetTotalEmptyCells + ' kosong') : 'Lengkap'"></td>
                         <td x-show="showAttendanceCols" x-cloak colspan="4"></td>
                     </tr>
                 </tfoot>
@@ -336,7 +373,13 @@
                             NISN {{ $row['nisn'] }} &bull; Rata2: <strong class="text-[#0B2D5C]" x-text="formatNumber(rowStats({{ $stuId }}).avg)"></strong> &bull; Rank #<span x-text="rankMap[{{ $stuId }}] ?? '-'"></span>
                         </p>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                        <span x-show="rowStats({{ $stuId }}).belowKktpCount > 0" x-cloak class="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-600 text-rose-900 font-extrabold text-[11px] tabular-nums">
+                            !<span x-text="rowStats({{ $stuId }}).belowKktpCount"></span> &lt; KKTP
+                        </span>
+                        <span x-show="rowStats({{ $stuId }}).emptyCount > 0" x-cloak class="px-2 py-0.5 rounded-md bg-sky-50 border border-dashed border-sky-700 text-sky-900 font-extrabold text-[11px] tabular-nums">
+                            ?<span x-text="rowStats({{ $stuId }}).emptyCount"></span> kosong
+                        </span>
                         <span x-show="isRowDirty({{ $stuId }})" x-cloak class="px-2 py-0.5 rounded-md bg-[#FEF9E7] border border-amber-700 text-amber-950 font-extrabold text-[11px]">
                             Diubah
                         </span>
@@ -350,21 +393,32 @@
                         @foreach($columns as $col)
                             @php $ccId = $col['course_class_id']; @endphp
                             <div x-show="categoryFilter === 'all' || categoryFilter === '{{ $col['category'] }}'"
-                                 class="p-2.5 rounded-xl border border-slate-200 bg-[#F3F6FB]/50 flex items-center justify-between gap-2">
+                                 class="p-2.5 rounded-xl border flex items-center justify-between gap-2"
+                                 :class="isScoreEmpty({{ $stuId }}, {{ $ccId }}) && !isScoreDirty({{ $stuId }}, {{ $ccId }})
+                                     ? 'border-dashed border-sky-700 bg-sky-50/60'
+                                     : 'border-slate-200 bg-[#F3F6FB]/50'">
                                 <label for="mobile-cell-{{ $stuId }}-{{ $ccId }}" class="min-w-0 flex-1">
                                     <span class="block font-bold text-[#0B2D5C] truncate">{{ $col['name'] }}</span>
-                                    <span class="block text-[11px] text-slate-600">KKTP {{ (int) $col['kktp'] }}</span>
+                                    <span class="block text-[11px] text-slate-600">
+                                        KKTP {{ (int) $col['kktp'] }}
+                                        <span x-show="isScoreEmpty({{ $stuId }}, {{ $ccId }})" x-cloak class="font-bold text-sky-800">&bull; ? Kosong</span>
+                                        <span x-show="isBelowKktp({{ $stuId }}, {{ $ccId }}, {{ $col['kktp'] }})" x-cloak class="font-bold text-rose-800">&bull; ! Di bawah KKTP</span>
+                                    </span>
                                 </label>
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     <input id="mobile-cell-{{ $stuId }}-{{ $ccId }}"
                                            type="text"
                                            inputmode="decimal"
-                                           placeholder="-"
+                                           placeholder="Kosong"
                                            x-model="scores[{{ $stuId }}][{{ $ccId }}]"
-                                           class="w-20 min-h-[44px] px-2.5 py-2 rounded-xl border text-right font-space font-bold text-base sm:text-xs tabular-nums focus-visible:outline-2 focus-visible:outline-[#0B2D5C]"
+                                           class="w-20 min-h-[44px] px-2.5 py-2 rounded-xl border text-right font-space font-bold text-base sm:text-xs tabular-nums placeholder:text-[11px] placeholder:font-sans focus-visible:outline-2 focus-visible:outline-[#0B2D5C]"
                                            :class="isScoreDirty({{ $stuId }}, {{ $ccId }})
                                                ? 'bg-[#FEF9E7] border-amber-700 text-amber-950'
-                                               : (isBelowKktp({{ $stuId }}, {{ $ccId }}, {{ $col['kktp'] }}) ? 'bg-rose-50 border-rose-600 text-rose-900' : 'bg-white border-[#647894] text-slate-900')">
+                                               : (isBelowKktp({{ $stuId }}, {{ $ccId }}, {{ $col['kktp'] }})
+                                                   ? 'bg-rose-50 border-rose-600 text-rose-900'
+                                                   : (isScoreEmpty({{ $stuId }}, {{ $ccId }})
+                                                       ? 'bg-sky-50 border-dashed border-sky-700 text-sky-900 placeholder:text-sky-800 placeholder:font-bold'
+                                                       : 'bg-white border-[#647894] text-slate-900'))">
                                     <button type="button"
                                             aria-label="Edit deskripsi capaian {{ $col['name'] }} untuk {{ $row['name'] }}"
                                             @click="openDescModal({{ $stuId }}, {{ $ccId }}, '#mobile-cell-{{ $stuId }}-{{ $ccId }}')"
