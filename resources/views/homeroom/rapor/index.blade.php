@@ -299,6 +299,15 @@
             </x-card>
 
             <x-card title="Status Setoran Nilai Guru Mapel" :noPadding="true">
+                @if($schoolClass && $activeYear && $courseClasses->isNotEmpty())
+                    <x-slot:headerActions>
+                        <a href="{{ route('homeroom.rapor.export-submissions', ['class_id' => $schoolClass->id, 'academic_year_id' => $activeYear->id]) }}"
+                           class="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EBF2FA] hover:bg-[#D7E6F5] border border-[#647894] text-xs font-bold text-[#0B2D5C] transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                            Export Excel
+                        </a>
+                    </x-slot:headerActions>
+                @endif
                 <div class="divide-y divide-slate-200 text-xs">
                     @forelse($courseClasses as $cc)
                         <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 hover:bg-[#F3F6FB]/60 transition-colors">
@@ -306,9 +315,18 @@
                                 <p class="font-bold text-slate-900">{{ $cc->subject->name }}</p>
                                 <p class="text-xs text-slate-600">Guru: {{ $cc->teacher->user->name }}</p>
                             </div>
-                            <x-badge :variant="$cc->locked_count > 0 ? 'locked' : 'warning'" size="xs" class="shrink-0">
-                                {{ $cc->locked_count > 0 ? "Terkunci ({$cc->locked_count} siswa)" : 'Belum Setor' }}
-                            </x-badge>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <x-badge :variant="$cc->locked_count > 0 ? 'locked' : 'warning'" size="xs" class="shrink-0">
+                                    {{ $cc->locked_count > 0 ? "Terkunci ({$cc->locked_count} siswa)" : 'Belum Setor' }}
+                                </x-badge>
+                                <a href="{{ route('homeroom.rapor.export-submission-sheet', $cc) }}"
+                                   title="Export nilai {{ $cc->subject->name }} ke Excel (.xlsx)"
+                                   aria-label="Export nilai {{ $cc->subject->name }} ke Excel"
+                                   class="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-[#EBF2FA] border border-[#647894] text-[11px] font-bold text-[#0B2D5C] transition-colors focus-visible:outline-2 focus-visible:outline-[#0B2D5C]">
+                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                                    Excel
+                                </a>
+                            </div>
                         </div>
                     @empty
                         <div class="p-4 sm:p-5">

@@ -16,7 +16,7 @@ use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 class SubjectGradeSheetTemplateExport implements FromArray, WithColumnFormatting, WithEvents, WithTitle
 {
     /**
-     * @param  Collection<int, array{nis: string, nisn: string, name: string, gender: string}>  $students
+     * @param  Collection<int, array{nis: string, nisn: string, name: string, gender: string, score?: mixed, strength?: ?string, guidance?: ?string}>  $students
      */
     public function __construct(
         protected string $className,
@@ -25,11 +25,18 @@ class SubjectGradeSheetTemplateExport implements FromArray, WithColumnFormatting
         protected Collection $students,
         protected string $schoolName = 'SMK',
         protected string $issuedPlace = 'Garut',
+        protected ?string $subjectName = null,
+        protected ?string $teacherName = null,
+        protected ?string $teacherNip = null,
+        protected ?string $sheetTitleOverride = null,
     ) {}
 
     public function title(): string
     {
-        $clean = preg_replace('/[:\\\\\/?*\[\]]+/', ' ', trim($this->className)) ?: 'Template Mapel';
+        $raw = $this->sheetTitleOverride !== null && trim($this->sheetTitleOverride) !== ''
+            ? $this->sheetTitleOverride
+            : $this->className;
+        $clean = preg_replace('/[:\\\\\/?*\[\]]+/', ' ', trim($raw)) ?: 'Template Mapel';
 
         return mb_substr($clean, 0, 31);
     }
@@ -64,7 +71,9 @@ class SubjectGradeSheetTemplateExport implements FromArray, WithColumnFormatting
         $rows[1][0] = strtoupper($this->schoolName);
         $rows[8][0] = 'DAFTAR NILAI CAPAIAN HASIL BELAJAR';
         $rows[9][0] = "TAHUN PELAJARAN {$this->academicYearName} SEMESTER {$semesterLabel}";
-        $rows[11][0] = 'Mata Pelajaran : ........................................';
+        $rows[11][0] = $this->subjectName !== null && trim($this->subjectName) !== ''
+            ? 'Mata Pelajaran : '.trim($this->subjectName)
+            : 'Mata Pelajaran : ........................................';
         $rows[11][7] = "Kelas : {$this->className}";
 
         $rows[13] = [
@@ -104,9 +113,9 @@ class SubjectGradeSheetTemplateExport implements FromArray, WithColumnFormatting
                 (string) $st['nisn'],
                 (string) $st['name'],
                 (string) ($st['gender'] ?? ''),
-                '',
-                '',
-                '',
+                $st['score'] ?? '',
+                (string) ($st['strength'] ?? ''),
+                (string) ($st['guidance'] ?? ''),
             ];
             $rowIndex++;
         }
@@ -117,12 +126,19 @@ class SubjectGradeSheetTemplateExport implements FromArray, WithColumnFormatting
             $rows[$i] = array_fill(0, 8, '');
         }
 
+        $teacherLabel = $this->teacherName !== null && trim($this->teacherName) !== ''
+            ? trim($this->teacherName)
+            : '........................................';
+        $nipLabel = $this->teacherNip !== null && trim($this->teacherNip) !== ''
+            ? 'NIP. '.trim($this->teacherNip)
+            : 'NIP. .................................';
+
         $rows[$footerStart] = ['', '', '', '', '', '', $dateLabel, ''];
         $rows[$footerStart + 1] = ['', '', '', '', '', '', 'Guru Mata Pelajaran,', ''];
         $rows[$footerStart + 2] = array_fill(0, 8, '');
         $rows[$footerStart + 3] = array_fill(0, 8, '');
-        $rows[$footerStart + 4] = ['', '', '', '', '', '', '........................................', ''];
-        $rows[$footerStart + 5] = ['', '', '', '', '', '', 'NIP. .................................', ''];
+        $rows[$footerStart + 4] = ['', '', '', '', '', '', $teacherLabel, ''];
+        $rows[$footerStart + 5] = ['', '', '', '', '', '', $nipLabel, ''];
 
         ksort($rows);
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Homeroom;
 
 use App\Exports\ExtracurricularGradeSheetTemplateExport;
 use App\Exports\SubjectGradeSheetTemplateExport;
+use App\Exports\SubjectGradeSubmissionWorkbookExport;
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateClassReportCardsJob;
 use App\Models\AcademicYear;
@@ -1022,6 +1023,200 @@ class RaporController extends Controller
             ),
             $fileName
         );
+    }
+
+    public function exportGradeSubmissions(Request $request): BinaryFileResponse
+    {
+        $user = auth()->user();
+        $school = app(TenantContext::class)->school() ?? $user->school;
+        $teacher = $user->teacher;
+
+        $academicYears = AcademicYear::chronologicalDesc()->get();
+        $activeYear = $request->filled('academic_year_id')
+            ? ($academicYears->firstWhere('id', $request->integer('academic_year_id')) ?? $academicYears->firstWhere('is_active', true))
+            : $academicYears->firstWhere('is_active', true);
+
+        $homeroomClasses = $user->role === 'admin-sekolah'
+            ? SchoolClass::orderBy('grade_level')->orderBy('name')->get()
+            : ($teacher ? SchoolClass::where('homeroom_teacher_id', $teacher->id)->orderByDesc('grade_level')->orderBy('name')->get() : collect());
+
+        $schoolClass = $request->filled('class_id')
+            ? ($homeroomClasses->firstWhere('id', $request->integer('class_id')) ?? $homeroomClasses->first())
+            : $homeroomClasses->first();
+
+        abort_unless($schoolClass && $activeYear, 404, 'Kelas atau tahun ajaran tidak ditemukan.');
+
+        $courseClasses = CourseClass::with(['subject', 'teacher.user'])
+            ->where('class_id', $schoolClass->id)
+            ->where('academic_year_id', $activeYear->id)
+            ->get()
+            ->sortBy(fn (CourseClass $cc) => $cc->subject?->name ?? '')
+            ->values();
+
+        $students = Student::with('user')
+            ->where('current_class_id', $schoolClass->id)
+            ->active()
+            ->get()
+            ->sortBy(fn (Student $st) => $st->user?->name ?? '')
+            ->values();
+
+        $gradesByCourseClass = $courseClasses->isNotEmpty()
+            ? SubjectFinalGrade::whereIn('course_class_id', $courseClasses->pluck('id'))
+                ->where('academic_year_id', $activeYear->id)
+                ->get()
+                ->groupBy('course_class_id')
+            : collect();
+
+        $summaryRows = collect();
+        $subjectSheets = [];
+        $usedSheetTitles = ['status setoran'];
+        $semester = strtolower((string) ($activeYear->semester ?? 'genap'));
+
+        foreach ($courseClasses as $cc) {
+            $grades = ($gradesByCourseClass->get($cc->id) ?? collect())->keyBy('student_id');
+            $lockedGrades = $grades->where('status', 'locked');
+            $lockedCount = $lockedGrades->count();
+            $numericScores = $grades->pluck('numeric_score')->filter(fn ($v) => $v !== null && is_numeric($v));
+            $avg = $numericScores->isNotEmpty() ? (float) $numericScores->avg() : null;
+
+            $summaryRows->push([
+                'subject' => (string) ($cc->subject?->name ?? '-'),
+                'teacher' => (string) ($cc->teacher?->user?->name ?? '-'),
+                'total_students' => $students->count(),
+                'locked_count' => $lockedCount,
+                'average' => $avg,
+                'status' => $lockedCount > 0 ? "Terkunci ({$lockedCount} siswa)" : 'Belum Setor',
+            ]);
+
+            $subjectSheets[] = new SubjectGradeSheetTemplateExport(
+                className: $schoolClass->name,
+                academicYearName: $activeYear->name,
+                semester: $semester,
+                students: $this->buildSubjectStudentExportRows($students, $grades),
+                schoolName: $school?->name ?? 'SMK',
+                subjectName: $cc->subject?->name,
+                teacherName: $cc->teacher?->user?->name,
+                teacherNip: $cc->teacher?->nip,
+                sheetTitleOverride: $this->resolveUniqueSheetTitle((string) ($cc->subject?->name ?? 'Mapel'), $usedSheetTitles),
+            );
+        }
+
+        $safeClass = preg_replace('/[^A-Za-z0-9]+/', '_', strtoupper($schoolClass->name)) ?: 'KELAS';
+        $semesterSlug = strtoupper($semester === 'ganjil' ? 'GANJIL' : 'GENAP');
+        $yearParts = explode('/', $activeYear->name);
+        $endYear = isset($yearParts[1]) && is_numeric($yearParts[1]) ? $yearParts[1] : date('Y');
+        $fileName = "SETORAN_NILAI_MAPEL_{$semesterSlug}_{$endYear}_{$safeClass}.xlsx";
+
+        return Excel::download(
+            new SubjectGradeSubmissionWorkbookExport(
+                className: $schoolClass->name,
+                academicYearName: $activeYear->name,
+                semester: $semester,
+                summaryRows: $summaryRows,
+                subjectSheets: $subjectSheets,
+                schoolName: $school?->name ?? 'SMK',
+            ),
+            $fileName
+        );
+    }
+
+    public function exportCourseClassGrades(Request $request, CourseClass $courseClass): BinaryFileResponse
+    {
+        $user = auth()->user();
+        $school = app(TenantContext::class)->school() ?? $user->school;
+        $courseClass->loadMissing(['schoolClass', 'academicYear', 'subject', 'teacher.user']);
+
+        abort_unless((int) $courseClass->school_id === (int) $user->school_id, 403);
+        if ($user->role !== 'admin-sekolah') {
+            $teacher = $user->teacher;
+            abort_unless(
+                $teacher && $courseClass->schoolClass && (int) $courseClass->schoolClass->homeroom_teacher_id === (int) $teacher->id,
+                403,
+                'Anda hanya berwenang mengekspor nilai kelas perwalian Anda.'
+            );
+        }
+
+        $schoolClass = $courseClass->schoolClass;
+        $academicYear = $courseClass->academicYear;
+        abort_unless($schoolClass && $academicYear, 404);
+
+        $students = Student::with('user')
+            ->where('current_class_id', $schoolClass->id)
+            ->active()
+            ->get()
+            ->sortBy(fn (Student $st) => $st->user?->name ?? '')
+            ->values();
+
+        $gradesByStudent = SubjectFinalGrade::where('course_class_id', $courseClass->id)
+            ->where('academic_year_id', $academicYear->id)
+            ->get()
+            ->keyBy('student_id');
+
+        $semester = strtolower((string) ($academicYear->semester ?? 'genap'));
+        $safeClass = preg_replace('/[^A-Za-z0-9]+/', '_', strtoupper($schoolClass->name)) ?: 'KELAS';
+        $safeSubject = preg_replace('/[^A-Za-z0-9]+/', '_', strtoupper((string) ($courseClass->subject?->name ?? 'MAPEL'))) ?: 'MAPEL';
+        $semesterSlug = strtoupper($semester === 'ganjil' ? 'GANJIL' : 'GENAP');
+        $yearParts = explode('/', $academicYear->name);
+        $endYear = isset($yearParts[1]) && is_numeric($yearParts[1]) ? $yearParts[1] : date('Y');
+        $fileName = "NILAI_{$safeSubject}_{$semesterSlug}_{$endYear}_{$safeClass}.xlsx";
+
+        return Excel::download(
+            new SubjectGradeSheetTemplateExport(
+                className: $schoolClass->name,
+                academicYearName: $academicYear->name,
+                semester: $semester,
+                students: $this->buildSubjectStudentExportRows($students, $gradesByStudent),
+                schoolName: $school?->name ?? 'SMK',
+                subjectName: $courseClass->subject?->name,
+                teacherName: $courseClass->teacher?->user?->name,
+                teacherNip: $courseClass->teacher?->nip,
+            ),
+            $fileName
+        );
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Student>  $students
+     * @param  \Illuminate\Support\Collection<int, SubjectFinalGrade>  $gradesByStudent
+     * @return \Illuminate\Support\Collection<int, array{nis: string, nisn: string, name: string, gender: string, score: mixed, strength: ?string, guidance: ?string}>
+     */
+    protected function buildSubjectStudentExportRows($students, $gradesByStudent)
+    {
+        return $students->map(function (Student $st) use ($gradesByStudent) {
+            /** @var SubjectFinalGrade|null $grade */
+            $grade = $gradesByStudent->get($st->id);
+
+            return [
+                'nis' => (string) ($st->nis ?? ''),
+                'nisn' => (string) ($st->nisn ?? ''),
+                'name' => (string) ($st->user?->name ?? ''),
+                'gender' => strtoupper((string) ($st->gender ?? '')),
+                'score' => $grade && $grade->numeric_score !== null ? (float) $grade->numeric_score : '',
+                'strength' => $grade?->competency_strength,
+                'guidance' => $grade?->competency_guidance,
+            ];
+        });
+    }
+
+    /**
+     * @param  array<int, string>  $usedTitles
+     */
+    protected function resolveUniqueSheetTitle(string $rawTitle, array &$usedTitles): string
+    {
+        $clean = trim(preg_replace('/[:\\\\\/?*\[\]]+/', ' ', $rawTitle) ?? '') ?: 'Mapel';
+        $base = mb_substr($clean, 0, 31);
+        $candidate = $base;
+        $counter = 2;
+
+        while (in_array(mb_strtolower($candidate), $usedTitles, true)) {
+            $suffix = " {$counter}";
+            $candidate = mb_substr($clean, 0, 31 - mb_strlen($suffix)).$suffix;
+            $counter++;
+        }
+
+        $usedTitles[] = mb_strtolower($candidate);
+
+        return $candidate;
     }
 
     protected function authorizeP5Manage(P5Project $project): void
