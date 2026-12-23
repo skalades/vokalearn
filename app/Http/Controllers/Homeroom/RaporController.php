@@ -1126,7 +1126,7 @@ class RaporController extends Controller
             ->sortBy(fn (CourseClass $cc) => $cc->subject?->name ?? '')
             ->values();
 
-        $students = Student::with('user')
+        $activeStudents = Student::with('user')
             ->where('current_class_id', $schoolClass->id)
             ->active()
             ->get()
@@ -1140,6 +1140,13 @@ class RaporController extends Controller
                 ->groupBy('course_class_id')
             : collect();
 
+        $allGradeStudentIds = $gradesByCourseClass->flatten(1)->pluck('student_id')->unique()->values();
+        $activeStudentIds = $activeStudents->pluck('id');
+        $missingGradeStudentIds = $allGradeStudentIds->diff($activeStudentIds)->values();
+        $preloadedHistoricalStudents = $missingGradeStudentIds->isNotEmpty()
+            ? Student::with('user')->whereIn('id', $missingGradeStudentIds)->get()->keyBy('id')
+            : collect();
+
         $summaryRows = collect();
         $subjectSheets = [];
         $usedSheetTitles = ['status setoran'];
@@ -1147,6 +1154,7 @@ class RaporController extends Controller
 
         foreach ($courseClasses as $cc) {
             $grades = ($gradesByCourseClass->get($cc->id) ?? collect())->keyBy('student_id');
+            $sheetStudents = $this->resolveExportStudentsForCourseClass($activeStudents, $grades, $preloadedHistoricalStudents);
             $lockedGrades = $grades->where('status', 'locked');
             $lockedCount = $lockedGrades->count();
             $numericScores = $grades->pluck('numeric_score')->filter(fn ($v) => $v !== null && is_numeric($v));
@@ -1155,7 +1163,7 @@ class RaporController extends Controller
             $summaryRows->push([
                 'subject' => (string) ($cc->subject?->name ?? '-'),
                 'teacher' => (string) ($cc->teacher?->user?->name ?? '-'),
-                'total_students' => $students->count(),
+                'total_students' => $sheetStudents->count(),
                 'locked_count' => $lockedCount,
                 'average' => $avg,
                 'status' => $lockedCount > 0 ? "Terkunci ({$lockedCount} siswa)" : 'Belum Setor',
@@ -1165,7 +1173,7 @@ class RaporController extends Controller
                 className: $schoolClass->name,
                 academicYearName: $activeYear->name,
                 semester: $semester,
-                students: $this->buildSubjectStudentExportRows($students, $grades),
+                students: $this->buildSubjectStudentExportRows($sheetStudents, $grades),
                 schoolName: $school?->name ?? 'SMK',
                 subjectName: $cc->subject?->name,
                 teacherName: $cc->teacher?->user?->name,
@@ -1213,7 +1221,7 @@ class RaporController extends Controller
         $academicYear = $courseClass->academicYear;
         abort_unless($schoolClass && $academicYear, 404);
 
-        $students = Student::with('user')
+        $activeStudents = Student::with('user')
             ->where('current_class_id', $schoolClass->id)
             ->active()
             ->get()
@@ -1224,6 +1232,8 @@ class RaporController extends Controller
             ->where('academic_year_id', $academicYear->id)
             ->get()
             ->keyBy('student_id');
+
+        $students = $this->resolveExportStudentsForCourseClass($activeStudents, $gradesByStudent);
 
         $semester = strtolower((string) ($academicYear->semester ?? 'genap'));
         $safeClass = preg_replace('/[^A-Za-z0-9]+/', '_', strtoupper($schoolClass->name)) ?: 'KELAS';
@@ -1246,6 +1256,41 @@ class RaporController extends Controller
             ),
             $fileName
         );
+    }
+
+    /**
+     * Merge currently active class students with any students who already have grade records
+     * (e.g. graduated, transferred, or promoted students in historical semesters).
+     *
+     * @param  \Illuminate\Support\Collection<int, Student>  $activeClassStudents
+     * @param  \Illuminate\Support\Collection<int, SubjectFinalGrade>  $gradesByStudent
+     * @param  \Illuminate\Support\Collection<int, Student>|null  $preloadedStudentsById
+     * @return \Illuminate\Support\Collection<int, Student>
+     */
+    protected function resolveExportStudentsForCourseClass(
+        $activeClassStudents,
+        $gradesByStudent,
+        $preloadedStudentsById = null,
+    ) {
+        $studentsById = $activeClassStudents->keyBy('id');
+        $missingIds = $gradesByStudent->keys()
+            ->map(fn ($id) => (int) $id)
+            ->reject(fn (int $id) => $studentsById->has($id))
+            ->values();
+
+        if ($missingIds->isNotEmpty()) {
+            $missingStudents = $preloadedStudentsById
+                ? $preloadedStudentsById->only($missingIds->all())
+                : Student::with('user')->whereIn('id', $missingIds)->get();
+
+            foreach ($missingStudents as $student) {
+                $studentsById->put($student->id, $student);
+            }
+        }
+
+        return $studentsById
+            ->sortBy(fn (Student $st) => mb_strtolower((string) ($st->user?->name ?? '')))
+            ->values();
     }
 
     /**
