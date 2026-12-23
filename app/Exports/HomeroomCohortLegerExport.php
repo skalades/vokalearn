@@ -49,7 +49,10 @@ class HomeroomCohortLegerExport implements WithMultipleSheets
 
                 $headings = ['NO', 'NIS', 'NISN', 'NAMA PESERTA DIDIK', 'TINGKAT', 'SEMESTER', 'TAHUN AJARAN'];
                 foreach ($semBundle['columns'] as $col) {
-                    $headings[] = "{$col['short_label']} ({$col['name']})";
+                    $label = "{$col['short_label']} ({$col['name']})";
+                    $headings[] = "{$label} - NA";
+                    $headings[] = "{$label} - Capaian Kompetensi";
+                    $headings[] = "{$label} - Perlu Bimbingan";
                 }
                 $headings = array_merge($headings, [
                     'JUMLAH NILAI',
@@ -84,6 +87,10 @@ class HomeroomCohortLegerExport implements WithMultipleSheets
                             $line[] = null;
                             $emptyCount++;
                         }
+                        $strength = $cell ? trim((string) ($cell['strength'] ?? '')) : '';
+                        $guidance = $cell ? trim((string) ($cell['guidance'] ?? '')) : '';
+                        $line[] = $strength !== '' ? $strength : null;
+                        $line[] = $guidance !== '' ? $guidance : null;
                     }
 
                     $line[] = $row['sum'];
